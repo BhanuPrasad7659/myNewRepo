@@ -15,6 +15,8 @@ namespace CogMediHospitalManagementSystem.Services.implementation
 
         public Dictionary<string, int> MedicineStock => _medicineStockRepository.GetStockDictionary();
 
+        public Dictionary<string, decimal> MedicinePrices => _medicineStockRepository.GetPriceDictionary();
+
         public void UpdateMedicineStock(string medicineName, int amount)
             => _medicineStockRepository.UpdateStock(medicineName, amount);
     }

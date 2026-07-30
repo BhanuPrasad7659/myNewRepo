@@ -249,13 +249,32 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }, 1800);
 
-            // Step 3: Complete & Submit form
+            // Step 3: Complete & Submit via API
             setTimeout(() => {
-                if (step3) {
-                    step3.classList.remove('active');
-                    step3.classList.add('completed');
-                }
-                payForm.submit();
+                const billingRecordId = payForm.querySelector("[name='billingRecordId']").value;
+                fetch("/api/billing/pay/" + billingRecordId, {
+                    method: "PUT"
+                })
+                .then(res => {
+                    if (!res.ok) {
+                        throw new Error("Failed to process payment via API.");
+                    }
+                    return res.json();
+                })
+                .then(data => {
+                    if (step3) {
+                        step3.classList.remove('active');
+                        step3.classList.add('completed');
+                    }
+                    alert("Payment processed successfully via Billing API!");
+                    window.location.href = "/billing/print-invoice?billingRecordId=" + billingRecordId;
+                })
+                .catch(err => {
+                    alert(err.message);
+                    if (modalOverlay) {
+                        modalOverlay.classList.remove('active');
+                    }
+                });
             }, 2600);
         });
     }

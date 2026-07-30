@@ -17,5 +17,10 @@ namespace CogMediHospitalManagementSystem.Models
         [Range(0, 100000)]
         [Display(Name = "Quantity in Stock")]
         public int Quantity { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        [Range(0.00, 10000.00)]
+        [Display(Name = "Price Per Unit")]
+        public decimal Price { get; set; } = 10.00m;
     }
 }

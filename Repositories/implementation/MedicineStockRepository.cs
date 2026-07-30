@@ -18,6 +18,11 @@ namespace CogMediHospitalManagementSystem.Repositories.implementation
             return GetAll().ToDictionary(m => m.MedicineName, m => m.Quantity);
         }
 
+        public Dictionary<string, decimal> GetPriceDictionary()
+        {
+            return GetAll().ToDictionary(m => m.MedicineName, m => m.Price);
+        }
+
         public void UpdateStock(string medicineName, int amount)
         {
             // FIXED: Replaced StringComparison.OrdinalIgnoreCase with .ToLower() == .ToLower()

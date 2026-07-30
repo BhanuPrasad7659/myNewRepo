@@ -17,14 +17,16 @@ namespace CogMediHospitalManagementSystem.Controllers
         private readonly IPatientService _patientService;
         private readonly IPharmacyService _pharmacyService;
         private readonly IOrderTestLabService _orderTestLabService;
+        private readonly IMedicineStockService _medicineStockService;
 
-        public BillingController(IDischargeService dischargeService, IBillingService billingService, IPatientService patientService, IPharmacyService pharmacyService, IOrderTestLabService orderTestLabService)
+        public BillingController(IDischargeService dischargeService, IBillingService billingService, IPatientService patientService, IPharmacyService pharmacyService, IOrderTestLabService orderTestLabService, IMedicineStockService medicineStockService)
         {
             _dischargeService = dischargeService;
             _billingService = billingService;
             _patientService = patientService;
             _pharmacyService = pharmacyService;
             _orderTestLabService = orderTestLabService;
+            _medicineStockService = medicineStockService;
         }
 
         [Route("billing/dashboard")]
@@ -101,7 +103,15 @@ namespace CogMediHospitalManagementSystem.Controllers
                     lab = tests.Count * 800;
 
                     var prescriptions = _pharmacyService.GetPharmacyRecords().Where(p => p.PatientId == patientId.Value);
-                    medicine = prescriptions.Count() * 250;
+                    var priceDict = _medicineStockService.MedicinePrices;
+                    medicine = prescriptions.Sum(p => {
+                        var cleanName = p.MedicineName?.Trim() ?? "";
+                        if (priceDict.TryGetValue(cleanName, out decimal pPrice))
+                        {
+                            return pPrice * p.Quantity;
+                        }
+                        return 10.00m * p.Quantity;
+                    });
 
                     viewModel = new BillingViewModel
                     {

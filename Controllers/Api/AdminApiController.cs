@@ -7,18 +7,18 @@ using System.Linq;
 namespace CogMediHospitalManagementSystem.Controllers.Api
 {
     [ApiController]
-    [Route("api/users")]
-    public class UsersApiController : ControllerBase
+    [Route("api/admin")]
+    public class AdminApiController : ControllerBase
     {
-                private readonly IUserService _userService;
+        private readonly IUserService _userService;
 
-        public UsersApiController(IUserService userService)
+        public AdminApiController(IUserService userService)
         {
             _userService = userService;
         }
 
-        // GET: api/users
-        [HttpGet]
+        // GET: api/admin/users
+        [HttpGet("users")]
         public IActionResult GetUsers()
         {
             var users = _userService.GetUsers();
@@ -26,8 +26,8 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(dtos);
         }
 
-        // GET: api/users/{id}
-        [HttpGet("{id:int}")]
+        // GET: api/admin/users/{id}
+        [HttpGet("users/{id:int}")]
         public IActionResult GetUser(int id)
         {
             var user = _userService.GetUserById(id);
@@ -35,17 +35,8 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(user.ToDto());
         }
 
-        // GET: api/users/by-username/{username}
-        [HttpGet("by-username/{username}")]
-        public IActionResult GetUserByUsername(string username)
-        {
-            var user = _userService.GetUsers().FirstOrDefault(u => u.Username.Equals(username, System.StringComparison.OrdinalIgnoreCase));
-            if (user == null) return NotFound($"User '{username}' not found.");
-            return Ok(user.ToDto());
-        }
-
-        // POST: api/users
-        [HttpPost]
+        // POST: api/admin/users
+        [HttpPost("users")]
         public IActionResult CreateUser([FromBody] UserCreateDto requestDto)
         {
             if (requestDto == null)
@@ -54,7 +45,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             }
 
             _userService.AssignStaff(requestDto.FullName, requestDto.Username, requestDto.Role, requestDto.Password ?? "password");
-            
             var createdUser = _userService.GetUsers().FirstOrDefault(u => u.Username.Equals(requestDto.Username, System.StringComparison.OrdinalIgnoreCase));
             
             if (createdUser != null && requestDto.Role.Equals("doctor", System.StringComparison.OrdinalIgnoreCase))
@@ -71,9 +61,9 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return CreatedAtAction(nameof(GetUser), new { id = createdUser?.Id ?? 0 }, createdUser?.ToDto());
         }
 
-        // PUT: api/users/{id}
-        [HttpPut("{id:int}")]
-        public IActionResult UpdateDoctorProfile(int id, [FromBody] UserUpdateDto requestDto)
+        // PUT: api/admin/users/{id}
+        [HttpPut("users/{id:int}")]
+        public IActionResult UpdateUser(int id, [FromBody] UserUpdateDto requestDto)
         {
             var user = _userService.GetUserById(id);
             if (user == null) return NotFound($"User #{id} not found.");
@@ -109,8 +99,8 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(updatedUser?.ToDto());
         }
 
-        // DELETE: api/users/{id}
-        [HttpDelete("{id:int}")]
+        // DELETE: api/admin/users/{id}
+        [HttpDelete("users/{id:int}")]
         public IActionResult DeleteUser(int id)
         {
             var user = _userService.GetUserById(id);

@@ -6,28 +6,28 @@ using System.Linq;
 namespace CogMediHospitalManagementSystem.Controllers.Api
 {
     [ApiController]
-    [Route("api/pharmacy")]
-    public class PharmacyApiController : ControllerBase
+    [Route("api/pharmacist")]
+    public class PharmacistApiController : ControllerBase
     {
-                private readonly IPharmacyService _pharmacyService;
+        private readonly IPharmacyService _pharmacyService;
         private readonly IMedicineStockService _medicineStockService;
 
-        public PharmacyApiController(IPharmacyService pharmacyService, IMedicineStockService medicineStockService)
+        public PharmacistApiController(IPharmacyService pharmacyService, IMedicineStockService medicineStockService)
         {
             _pharmacyService = pharmacyService;
             _medicineStockService = medicineStockService;
         }
 
-        // GET: api/pharmacy
-        [HttpGet]
+        // GET: api/pharmacist/records
+        [HttpGet("records")]
         public IActionResult GetPharmacyRecords()
         {
             var records = _pharmacyService.GetPharmacyRecords();
             return Ok(records);
         }
 
-        // GET: api/pharmacy/{id}
-        [HttpGet("{id}")]
+        // GET: api/pharmacist/records/{id}
+        [HttpGet("records/{id:int}")]
         public IActionResult GetPharmacyRecord(int id)
         {
             var record = _pharmacyService.GetPharmacyRecords().FirstOrDefault(r => r.PharmacyRecordId == id);
@@ -35,7 +35,15 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(record);
         }
 
-        // POST: api/pharmacy/stock
+        // GET: api/pharmacist/stock
+        [HttpGet("stock")]
+        public IActionResult GetStock()
+        {
+            var stock = _medicineStockService.MedicineStock;
+            return Ok(stock);
+        }
+
+        // POST: api/pharmacist/stock
         [HttpPost("stock")]
         public IActionResult UpdateStock([FromBody] StockUpdateRequest request)
         {
@@ -48,8 +56,8 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(new { MedicineName = request.MedicineName, NewStock = _medicineStockService.MedicineStock.GetValueOrDefault(request.MedicineName, 0) });
         }
 
-        // PUT: api/pharmacy/dispense/{id}
-        [HttpPut("dispense/{id}")]
+        // PUT: api/pharmacist/dispense/{id}
+        [HttpPut("dispense/{id:int}")]
         public IActionResult Dispense(int id, [FromQuery] string pharmacistName)
         {
             var record = _pharmacyService.GetPharmacyRecords().FirstOrDefault(r => r.PharmacyRecordId == id);
@@ -70,8 +78,8 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(updated);
         }
 
-        // DELETE: api/pharmacy/{id}
-        [HttpDelete("{id}")]
+        // DELETE: api/pharmacist/records/{id}
+        [HttpDelete("records/{id:int}")]
         public IActionResult DeletePharmacyRecord(int id)
         {
             var record = _pharmacyService.GetPharmacyRecords().FirstOrDefault(r => r.PharmacyRecordId == id);

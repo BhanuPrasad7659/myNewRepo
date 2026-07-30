@@ -27,7 +27,7 @@
                 <i data-lucide="user-plus" class="card-icon text-primary"></i>
                 <h4 style="margin: 0; font-size: 15px; font-weight: 700;">Hire New Staff Member</h4>
             </div>
-            <form asp-action="HireStaff" asp-controller="Admin" method="post">
+            <form asp-action="HireStaff" asp-controller="Admin" method="post" id="hireStaffForm">
                 <div class="card-body" style="padding: 20px; display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 15px;">
                     <div class="form-group">
                         <label style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px;">Full Name</label>
@@ -96,8 +96,7 @@
                                             </span>
                                         </td>
                                         <td class="text-right">
-                                            <form asp-action="RemoveStaff" asp-controller="Admin" method="post" onsubmit="return confirm('Are you sure you want to remove @staff.FullName? This cannot be undone.');" style="display: inline;">
-                                                <input type="hidden" name="userId" value="@staff.Id" />
+                                            <form class="delete-staff-form" data-staff-id="@staff.Id" data-staff-name="@staff.FullName" style="display: inline;">
                                                 <button type="submit" class="btn btn-outline btn-xs" style="color: var(--danger); border-color: var(--danger);">
                                                     <i data-lucide="trash-2" style="width: 12px; height: 12px;"></i> Remove
                                                 </button>
@@ -119,3 +118,76 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const hireForm = document.getElementById("hireStaffForm");
+            if (hireForm) {
+                hireForm.addEventListener("submit", function (e) {
+                    e.preventDefault();
+
+                    const fullNameInput = hireForm.querySelector("[name='fullName']");
+                    const usernameInput = hireForm.querySelector("[name='username']");
+                    const passwordInput = hireForm.querySelector("[name='password']");
+                    const roleSelect = hireForm.querySelector("[name='role']");
+
+                    const payload = {
+                        fullName: fullNameInput ? fullNameInput.value : "",
+                        username: usernameInput ? usernameInput.value : "",
+                        password: passwordInput ? passwordInput.value : "",
+                        role: roleSelect ? roleSelect.value : ""
+                    };
+
+                    fetch("/api/admin/users", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(payload)
+                    })
+                    .then(res => {
+                        if (!res.ok) {
+                            return res.text().then(text => { throw new Error(text || "Failed to hire staff."); });
+                        }
+                        return res.json();
+                    })
+                    .then(data => {
+                        alert("Staff member hired successfully via Admin API!");
+                        window.location.reload();
+                    })
+                    .catch(err => {
+                        alert(err.message);
+                    });
+                });
+            }
+
+            const deleteForms = document.querySelectorAll(".delete-staff-form");
+            deleteForms.forEach(form => {
+                form.addEventListener("submit", function (e) {
+                    e.preventDefault();
+                    const staffId = form.getAttribute("data-staff-id");
+                    const staffName = form.getAttribute("data-staff-name");
+
+                    if (!confirm("Are you sure you want to remove " + staffName + "? This cannot be undone.")) {
+                        return;
+                    }
+
+                    fetch("/api/admin/users/" + staffId, {
+                        method: "DELETE"
+                    })
+                    .then(res => {
+                        if (!res.ok) {
+                            throw new Error("Failed to remove staff member.");
+                        }
+                        alert("Staff member removed successfully via Admin API!");
+                        window.location.reload();
+                    })
+                    .catch(err => {
+                        alert(err.message);
+                    });
+                });
+            });
+        });
+    </script>
+}

@@ -24,7 +24,7 @@
                 <i data-lucide="user-plus" class="card-icon text-primary"></i>
                 <h4 style="margin: 0; font-size: 15px; font-weight: 700;">Hire New Specialized Doctor</h4>
             </div>
-            <form asp-action="HireDoctor" asp-controller="Admin" method="post">
+            <form asp-action="HireDoctor" asp-controller="Admin" method="post" id="hireDoctorForm">
                 <div class="card-body" style="padding: 20px; display: flex; flex-direction: column; gap: 15px;">
                     <div class="form-group">
                         <label style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px;">Full Name</label>
@@ -105,8 +105,7 @@
                                             <div style="font-size: 11.5px; color: var(--text-muted);">@doc.Email</div>
                                         </td>
                                         <td>
-                                            <form asp-action="RemoveDoctor" asp-controller="Admin" method="post" style="margin: 0;" onsubmit="return confirm('Are you sure you want to remove Dr. @doc.FullName from the registry?');">
-                                                <input type="hidden" name="doctorId" value="@doc.Id" />
+                                            <form class="delete-doctor-form" data-doctor-id="@doc.Id" data-doctor-name="@doc.FullName" style="margin: 0;">
                                                 <button type="submit" class="btn btn-danger btn-xs" style="display: inline-flex; align-items: center; gap: 4px;">
                                                     <i data-lucide="trash-2" style="width: 12px; height: 12px;"></i> Remove
                                                 </button>
@@ -134,3 +133,83 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const hireForm = document.getElementById("hireDoctorForm");
+            if (hireForm) {
+                hireForm.addEventListener("submit", function (e) {
+                    e.preventDefault();
+
+                    const fullNameInput = hireForm.querySelector("[name='fullName']");
+                    const usernameInput = hireForm.querySelector("[name='username']");
+                    const passwordInput = hireForm.querySelector("[name='password']");
+                    const specialtyInput = hireForm.querySelector("[name='specialty']");
+                    const phoneInput = hireForm.querySelector("[name='contactNumber']");
+                    const emailInput = hireForm.querySelector("[name='email']");
+                    const bioInput = hireForm.querySelector("[name='biography']");
+
+                    const payload = {
+                        fullName: fullNameInput ? fullNameInput.value : "",
+                        username: usernameInput ? usernameInput.value : "",
+                        password: passwordInput ? passwordInput.value : "",
+                        specialty: specialtyInput ? specialtyInput.value : "",
+                        contactNumber: phoneInput ? phoneInput.value : "",
+                        email: emailInput ? emailInput.value : "",
+                        biography: bioInput ? bioInput.value : "",
+                        role: "doctor"
+                    };
+
+                    fetch("/api/admin/users", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(payload)
+                    })
+                    .then(res => {
+                        if (!res.ok) {
+                            return res.text().then(text => { throw new Error(text || "Failed to hire doctor."); });
+                        }
+                        return res.json();
+                    })
+                    .then(data => {
+                        alert("Doctor hired successfully via Admin API!");
+                        window.location.reload();
+                    })
+                    .catch(err => {
+                        alert(err.message);
+                    });
+                });
+            }
+
+            const deleteForms = document.querySelectorAll(".delete-doctor-form");
+            deleteForms.forEach(form => {
+                form.addEventListener("submit", function (e) {
+                    e.preventDefault();
+                    const docId = form.getAttribute("data-doctor-id");
+                    const docName = form.getAttribute("data-doctor-name");
+
+                    if (!confirm("Are you sure you want to remove Dr. " + docName + " from the registry?")) {
+                        return;
+                    }
+
+                    fetch("/api/admin/users/" + docId, {
+                        method: "DELETE"
+                    })
+                    .then(res => {
+                        if (!res.ok) {
+                            throw new Error("Failed to remove doctor.");
+                        }
+                        alert("Doctor removed successfully via Admin API!");
+                        window.location.reload();
+                    })
+                    .catch(err => {
+                        alert(err.message);
+                    });
+                });
+            });
+        });
+    </script>
+}

@@ -43,7 +43,7 @@
                     <h4>Hospital Branding Details</h4>
                     <p>Configure general contact credentials displayed on public pages and invoice headers.</p>
                 </div>
-                <form asp-action="SaveHospital" asp-controller="Settings" method="post">
+                <form asp-action="SaveHospital" asp-controller="Settings" method="post" id="saveHospitalForm">
                     <div class="card-body">
                         <div class="form-group">
                             <label>Hospital Name</label>
@@ -184,7 +184,7 @@
                     <h4>Change Portal Password</h4>
                     <p>Update your authentication password to maintain security standards.</p>
                 </div>
-                <form asp-action="ChangePassword" asp-controller="Settings" method="post">
+                <form asp-action="ChangePassword" asp-controller="Settings" method="post" id="changePasswordForm">
                     <div class="card-body">
                         <div class="form-group">
                             <label>Current Password</label>
@@ -228,5 +228,92 @@
             // Reinitialize lucide icons just in case
             lucide.createIcons();
         }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const hospitalForm = document.getElementById("saveHospitalForm");
+            if (hospitalForm) {
+                hospitalForm.addEventListener("submit", function (e) {
+                    e.preventDefault();
+
+                    const nameInput = hospitalForm.querySelector("[name='hospitalName']");
+                    const taglineInput = hospitalForm.querySelector("[name='tagline']");
+                    const contactInput = hospitalForm.querySelector("[name='contact']");
+                    const emailInput = hospitalForm.querySelector("[name='email']");
+                    const addressInput = hospitalForm.querySelector("[name='address']");
+
+                    const payload = {
+                        hospitalName: nameInput ? nameInput.value : "",
+                        tagline: taglineInput ? taglineInput.value : "",
+                        contact: contactInput ? contactInput.value : "",
+                        email: emailInput ? emailInput.value : "",
+                        address: addressInput ? addressInput.value : ""
+                    };
+
+                    fetch("/api/settings/save-hospital", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(payload)
+                    })
+                    .then(res => {
+                        if (!res.ok) {
+                            return res.text().then(text => { throw new Error(text || "Failed to save hospital settings."); });
+                        }
+                        return res.json();
+                    })
+                    .then(data => {
+                        alert("Hospital configuration saved successfully via Settings API!");
+                        window.location.reload();
+                    })
+                    .catch(err => {
+                        alert(err.message);
+                    });
+                });
+            }
+
+            const changePasswordForm = document.getElementById("changePasswordForm");
+            if (changePasswordForm) {
+                changePasswordForm.addEventListener("submit", function (e) {
+                    e.preventDefault();
+
+                    const currentPasswordInput = changePasswordForm.querySelector("[name='currentPassword']");
+                    const newPasswordInput = changePasswordForm.querySelector("[name='newPassword']");
+                    const confirmPasswordInput = changePasswordForm.querySelector("[name='confirmPassword']");
+
+                    if (newPasswordInput.value !== confirmPasswordInput.value) {
+                        alert("Passwords do not match.");
+                        return;
+                    }
+
+                    const payload = {
+                        currentPassword: currentPasswordInput ? currentPasswordInput.value : "",
+                        newPassword: newPasswordInput ? newPasswordInput.value : "",
+                        confirmPassword: confirmPasswordInput ? confirmPasswordInput.value : ""
+                    };
+
+                    fetch("/api/settings/change-password", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(payload)
+                    })
+                    .then(res => {
+                        if (!res.ok) {
+                            return res.text().then(text => { throw new Error(text || "Failed to change password."); });
+                        }
+                        return res.json();
+                    })
+                    .then(data => {
+                        alert("Password updated successfully via Settings API!");
+                        window.location.reload();
+                    })
+                    .catch(err => {
+                        alert(err.message);
+                    });
+                });
+            }
+        });
     </script>
 }

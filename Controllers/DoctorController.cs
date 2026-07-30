@@ -226,23 +226,23 @@ namespace CogMediHospitalManagementSystem.Controllers
             var specialtyMeds = new List<string>();
             if (specialty.Equals("Cardiology", StringComparison.OrdinalIgnoreCase))
             {
-                specialtyMeds = new List<string> { "Atorvastatin 20mg", "Metoprolol 50mg", "Clopidogrel 75mg", "Aspirin 81mg", "Amlodipine 5mg" };
+                specialtyMeds = new List<string> { "Atorvastatin 20mg", "Metoprolol 50mg", "Clopidogrel 75mg", "Aspirin 81mg", "Amlodipine 5mg", "Lisinopril 10mg", "Losartan 50mg", "Carvedilol 6.25mg", "Spironolactone 25mg", "Furosemide 40mg" };
             }
             else if (specialty.Equals("Pediatrics", StringComparison.OrdinalIgnoreCase))
             {
-                specialtyMeds = new List<string> { "Amoxicillin 250mg Suspension", "Paracetamol 120mg Syrup", "Ibuprofen 100mg Suspension", "Cetirizine 5mg Syrup" };
+                specialtyMeds = new List<string> { "Amoxicillin 250mg Suspension", "Paracetamol 120mg Syrup", "Ibuprofen 100mg Suspension", "Cetirizine 5mg Syrup", "Zinc Drops 15ml", "Vitamin D3 Drops", "Oral Rehydration Salts (ORS)", "Salbutamol 2mg Syrup", "Cough Relief Pediatric", "Multivitamin Pediatric Syrup" };
             }
             else if (specialty.Equals("Orthopedics", StringComparison.OrdinalIgnoreCase))
             {
-                specialtyMeds = new List<string> { "Diclofenac 50mg", "Ibuprofen 400mg", "Tramadol 50mg", "Calcium + Vitamin D3" };
+                specialtyMeds = new List<string> { "Diclofenac 50mg", "Ibuprofen 400mg", "Tramadol 50mg", "Calcium + Vitamin D3", "Methylsulfonylmethane (MSM)", "Glucosamine Chondroitin", "Aceclofenac 100mg", "Etoricoxib 90mg", "Pregabalin 75mg", "Paracetamol + Thiocolchicoside" };
             }
             else if (specialty.Equals("Neurology", StringComparison.OrdinalIgnoreCase))
             {
-                specialtyMeds = new List<string> { "Gabapentin 300mg", "Levetiracetam 500mg", "Donepezil 5mg", "Sumatriptan 50mg" };
+                specialtyMeds = new List<string> { "Gabapentin 300mg", "Levetiracetam 500mg", "Donepezil 5mg", "Sumatriptan 50mg", "Methylcobalamin 1500mcg", "Sodium Valproate 300mg", "Carbamazepine 200mg", "Amitriptyline 10mg", "Topiramate 50mg", "Clonazepam 0.5mg" };
             }
             else
             {
-                specialtyMeds = new List<string> { "Amoxicillin 500mg", "Paracetamol 650mg", "Azithromycin 500mg", "Pantoprazole 40mg", "Cetirizine 10mg" };
+                specialtyMeds = new List<string> { "Amoxicillin 500mg", "Paracetamol 650mg", "Azithromycin 500mg", "Pantoprazole 40mg", "Cetirizine 10mg", "Ranitidine 150mg", "Omeprazole 20mg", "Dolo 650mg", "Cough Syrup Adults", "B-Complex with Zinc" };
             }
 
             var dbStock = _medicineStockService.MedicineStock;

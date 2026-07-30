@@ -237,3 +237,49 @@
         </div>
     }
 </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.querySelector(".lab-card form");
+    if (form) {
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+
+            const patientIdInput = form.querySelector("[name='PatientId']");
+            const selectedCheckboxes = form.querySelectorAll("[name='selectedTests']:checked");
+            const tests = Array.from(selectedCheckboxes).map(cb => cb.value);
+
+            if (tests.length === 0) {
+                alert("Please select at least one laboratory test.");
+                return;
+            }
+
+            const payload = {
+                patientId: parseInt(patientIdInput ? patientIdInput.value : "0"),
+                selectedTests: tests
+            };
+
+            fetch("/api/doctor/lab-orders", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(res => {
+                if (!res.ok) {
+                    throw new Error("Failed to order lab tests.");
+                }
+                return res.json();
+            })
+            .then(data => {
+                alert("Lab tests ordered successfully via Doctor API!");
+                window.location.href = "/doctor/dashboard";
+            })
+            .catch(err => {
+                alert(err.message);
+            });
+        });
+    }
+});
+</script>

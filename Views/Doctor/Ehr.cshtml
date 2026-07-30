@@ -151,7 +151,48 @@
                         </div>
                     }
                 </div>
-            </div>
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.querySelector(".form-card form");
+    if (form) {
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+
+            const patientIdInput = form.querySelector("[name='PatientId']");
+            const diagnosisInput = form.querySelector("[name='Diagnosis']");
+            const notesInput = form.querySelector("[name='DoctorNotes']");
+
+            const payload = {
+                patientId: parseInt(patientIdInput ? patientIdInput.value : "0"),
+                diagnosis: diagnosisInput ? diagnosisInput.value : "",
+                doctorNotes: notesInput ? notesInput.value : ""
+            };
+
+            fetch("/api/doctor/ehr", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(res => {
+                if (!res.ok) {
+                    throw new Error("Failed to save EHR record.");
+                }
+                return res.json();
+            })
+            .then(data => {
+                alert("EHR successfully saved via Doctor API! Directing to Lab Orders...");
+                window.location.href = "/doctor/order-lab-test?patientId=" + payload.patientId;
+            })
+            .catch(err => {
+                alert(err.message);
+            });
+        });
+    }
+});
+</script>
