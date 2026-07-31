@@ -14,7 +14,6 @@
         <p>Analyze key hospital performance indicators, financial revenues, and clinical throughput.</p>
     </div>
 
-    <!-- Analytics Counters -->
     <div class="metrics-grid">
         <div class="metric-card">
             <div class="metric-info">
@@ -53,7 +52,6 @@
         </div>
     </div>
 
-    <!-- Export Action Card -->
     <div class="export-card">
         <div class="export-text">
             <h4>Export Raw Hospital Data Records</h4>
@@ -72,9 +70,8 @@
         </div>
     </div>
 
-    <!-- Charts Layout Grid -->
     <div class="charts-grid-reports">
-        <!-- Monthly Revenue Chart -->
+        
         <div class="chart-card">
             <div class="card-header">
                 <div style="display: flex; align-items: center; gap: 8px;">
@@ -90,7 +87,6 @@
             </div>
         </div>
 
-        <!-- Admissions by Department -->
         <div class="chart-card">
             <div class="card-header">
                 <div style="display: flex; align-items: center; gap: 8px;">
@@ -106,7 +102,6 @@
             </div>
         </div>
 
-        <!-- Lab Test Volumes -->
         <div class="chart-card">
             <div class="card-header">
                 <div style="display: flex; align-items: center; gap: 8px;">
@@ -123,9 +118,8 @@
         </div>
     </div>
 
-    <!-- Reports Breakdown Grid -->
     <div class="reports-breakdown-grid">
-        <!-- Left Side: Recent Settled Invoices -->
+        
         <div class="table-card">
             <div class="card-header">
                 <div style="display: flex; align-items: center; gap: 8px;">
@@ -169,7 +163,6 @@
             </div>
         </div>
 
-        <!-- Right Side: Department Load Summary -->
         <div class="table-card">
             <div class="card-header">
                 <div style="display: flex; align-items: center; gap: 8px;">
@@ -222,7 +215,6 @@
         }
 
         document.addEventListener("DOMContentLoaded", function() {
-            // 1. Monthly Revenue Chart (Line)
             const ctxRevenue = document.getElementById('reportsRevenueChart').getContext('2d');
             new Chart(ctxRevenue, {
                 type: 'line',
@@ -248,7 +240,6 @@
                 }
             });
 
-            // 2. Admissions by Department (Bar)
             const ctxDept = document.getElementById('reportsDeptChart').getContext('2d');
             new Chart(ctxDept, {
                 type: 'bar',
@@ -272,7 +263,6 @@
                 }
             });
 
-            // 3. Lab Test Volumes (Horizontal Bar)
             const ctxLab = document.getElementById('reportsLabChart').getContext('2d');
             new Chart(ctxLab, {
                 type: 'bar',

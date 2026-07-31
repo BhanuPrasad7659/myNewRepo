@@ -17,7 +17,6 @@ namespace CogMediHospitalManagementSystem.Repositories.Interfaces
         void DeleteOrderTestLab(int orderId);
         LabAnalyticsData GetLabTestVolumesData();
 
-        // Interface method to check for completed lab orders
         bool HasCompletedOrderTestLab(int patientId);
     }
 }

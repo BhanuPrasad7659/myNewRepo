@@ -2,11 +2,13 @@ using Microsoft.AspNetCore.Mvc;
 using CogMediHospitalManagementSystem.Services.Interfaces;
 using CogMediHospitalManagementSystem.Models;
 using System.Linq;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CogMediHospitalManagementSystem.Controllers.Api
 {
     [ApiController]
     [Route("api/billing")]
+    [Authorize(Roles = "admin,billing discharge")]
     public class BillingApiController : ControllerBase
     {
                 private readonly IDischargeService _dischargeService;
@@ -20,7 +22,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             _patientService = patientService;
         }
 
-        // GET: api/billing
         [HttpGet]
         public IActionResult GetBillingRecords()
         {
@@ -28,7 +29,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(bills);
         }
 
-        // GET: api/billing/{id}
         [HttpGet("{id}")]
         public IActionResult GetBillingRecord(int id)
         {
@@ -37,7 +37,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(bill);
         }
 
-        // GET: api/billing/patient/{patientId}
         [HttpGet("patient/{patientId}")]
         public IActionResult GetBillingForPatient(int patientId)
         {
@@ -46,7 +45,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(bill);
         }
 
-        // POST: api/billing
         [HttpPost]
         public IActionResult GenerateBill([FromBody] BillGenerationRequest request)
         {
@@ -68,7 +66,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return CreatedAtAction(nameof(GetBillingRecord), new { id = bill.BillingRecordId }, bill);
         }
 
-        // PUT: api/billing/pay/{id}
         [HttpPut("pay/{id}")]
         public IActionResult ProcessPayment(int id)
         {
@@ -85,7 +82,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(updated);
         }
 
-        // PUT: api/billing/discharge/{patientId}
         [HttpPut("discharge/{patientId}")]
         public IActionResult DischargePatient(int patientId, [FromQuery] string remarks)
         {
@@ -102,7 +98,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(new { Message = $"Patient #{patientId} successfully discharged." });
         }
 
-        // DELETE: api/billing/{id}
         [HttpDelete("{id}")]
         public IActionResult DeleteBillingRecord(int id)
         {

@@ -1,13 +1,12 @@
 @using System.Security.Claims
 
 <header class="top-navbar">
-    <!-- Navbar Left: Toggle Sidebar & Breadcrumbs -->
+    
     <div class="navbar-left">
         <button class="sidebar-toggle-btn" id="sidebarToggle" onclick="toggleSidebar()">
             <i data-lucide="menu"></i>
         </button>
-        
-        <!-- Breadcrumb Navigation -->
+
         <nav class="breadcrumb-nav">
             <span class="breadcrumb-item">CogMedi</span>
             <span class="breadcrumb-separator">/</span>
@@ -20,8 +19,7 @@
             </span>
         </nav>
     </div>
-    
-    <!-- Navbar Center: Global Search -->
+
     <div class="navbar-center">
         @if (User.IsInRole("admin") || User.IsInRole("receptionist") || User.IsInRole("doctor") || User.IsInRole("billing discharge"))
         {
@@ -32,11 +30,9 @@
             </div>
         }
     </div>
-    
-    <!-- Navbar Right: Alerts & User Profile -->
+
     <div class="navbar-right">
-        
-        <!-- User Profile Dropdown Trigger -->
+
         <div class="nav-profile-wrapper" id="profileWrapper">
             <button class="nav-profile-btn" onclick="toggleDropdown('profileDropdown')">
                 <div class="avatar">
@@ -61,8 +57,7 @@
                 </div>
                 <i data-lucide="chevron-down" class="chevron-icon"></i>
             </button>
-            
-            <!-- Profile Dropdown -->
+
             <div class="dropdown-menu profile-dropdown" id="profileDropdown">
                 <div class="dropdown-header">
                     <h4>@fullName</h4>

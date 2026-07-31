@@ -5,7 +5,6 @@
     var selectedPatient = ViewBag.SelectedPatient as CogMediHospitalManagementSystem.Models.Patient;
     var treatmentHistory = ViewBag.TreatmentHistory as List<CogMediHospitalManagementSystem.Models.TreatmentPlan> ?? new List<CogMediHospitalManagementSystem.Models.TreatmentPlan>();
 
-    // FIXED: Changed LabOrder to OrderTestLab to match the database/controller model
     var labResults = ViewBag.PatientLabResults as List<CogMediHospitalManagementSystem.Models.OrderTestLab> ?? new List<CogMediHospitalManagementSystem.Models.OrderTestLab>();
 }
 
@@ -20,7 +19,6 @@
             <p>Formulate medical prescriptions and dosage instructions for your patients.</p>
         </div>
 
-        <!-- DIRECT LINK TO PATIENT COMPREHENSIVE HISTORY LOG -->
         <div>
             @if (selectedPatient != null)
             {
@@ -37,7 +35,6 @@
         </div>
     </div>
 
-    <!-- Patient Selection Filter -->
     <div class="filter-bar-card">
         <form method="get" action="/doctor/treatment" class="filter-form">
             <div class="filter-row">
@@ -56,7 +53,7 @@
     </div>
 
     <div class="treatment-grid">
-        <!-- LEFT COLUMN: TREATMENT CREATOR FORM -->
+        
         <div class="form-panel">
             <div class="form-card">
                 <div class="card-header">
@@ -67,7 +64,7 @@
                 </div>
                 <form asp-action="AddTreatment" asp-controller="Doctor" method="post" id="treatmentForm">
                     <div class="form-body">
-                        <!-- Patient demographic block -->
+                        
                         @if (selectedPatient != null)
                         {
                             <div class="selected-patient-box">
@@ -148,7 +145,6 @@
             </div>
         </div>
 
-        <!-- RIGHT COLUMN: TREATMENT HISTORY & RECENT LAB RESULTS -->
         <div class="history-panel">
             <div class="history-card">
                 <div class="card-header">
@@ -167,7 +163,6 @@
                     </div>
                 </div>
 
-                <!-- DIAGNOSTIC LAB FINDINGS PANEL -->
                 @if (labResults != null && labResults.Any())
                 {
                     <div style="padding: 15px; background: #f0fdf4; border-bottom: 1px solid #bbf7d0;">
@@ -255,54 +250,4 @@
     </div>
 </div>
 
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    const form = document.getElementById("treatmentForm");
-    if (form) {
-        form.addEventListener("submit", function (e) {
-            e.preventDefault();
 
-            const patientIdInput = form.querySelector("[name='PatientId']");
-            const diagnosisInput = form.querySelector("[name='Diagnosis']");
-            const descriptionInput = form.querySelector("[name='TreatmentDescription']");
-            const durationInput = form.querySelector("[name='Duration']");
-            const instructionsInput = form.querySelector("[name='Instructions']");
-
-            const selectedMeds = form.querySelectorAll("[name='selectedMedicines']:checked");
-            const medicines = Array.from(selectedMeds).map(cb => cb.value);
-
-            const payload = {
-                patientId: parseInt(patientIdInput ? patientIdInput.value : "0"),
-                diagnosis: diagnosisInput ? diagnosisInput.value : "",
-                treatmentDescription: descriptionInput ? descriptionInput.value : "",
-                duration: durationInput ? durationInput.value : "",
-                instructions: instructionsInput ? instructionsInput.value : "",
-                medication: medicines.join(", ")
-            };
-
-            fetch("/api/doctor/treatments", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(payload)
-            })
-            .then(res => {
-                if (!res.ok) {
-                    return res.text().then(text => {
-                        throw new Error(text || "Failed to prescribe treatment.");
-                    });
-                }
-                return res.json();
-            })
-            .then(data => {
-                alert("Treatment Plan successfully prescribed via Doctor API!");
-                window.location.href = "/doctor/dashboard";
-            })
-            .catch(err => {
-                alert(err.message);
-            });
-        });
-    }
-});
-</script>

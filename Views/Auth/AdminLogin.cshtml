@@ -12,7 +12,7 @@
     <div class="login-bg-overlay"></div>
     <div class="login-card-container">
         <div class="login-card">
-            <!-- Card Header -->
+            
             <div class="login-card-header">
                 <a href="/" style="text-decoration: none; color: white; display: flex; flex-direction: column; align-items: center;">
                     <div class="logo-circle">
@@ -25,24 +25,21 @@
                 </a>
             </div>
 
-            <!-- Form Body -->
             <div class="login-card-body">
                 <form asp-action="AdminLogin" asp-controller="Auth" method="post" id="loginForm" autocomplete="off">
                     <div asp-validation-summary="ModelOnly" class="text-danger-summary"></div>
 
                     <input type="hidden" asp-for="Role" value="admin" />
 
-                    <!-- Username (Pre-filled with dummy data) -->
                     <div class="form-group">
                         <label asp-for="Username"><i data-lucide="user" class="input-icon"></i> Username</label>
-                        <input asp-for="Username" type="text" value="admin" placeholder="Enter admin username" autocomplete="off" id="usernameInput" />
+                        <input asp-for="Username" type="text" placeholder="Enter admin username" autocomplete="off" id="usernameInput" required />
                     </div>
 
-                    <!-- Password (Pre-filled with dummy data + Toggle) -->
                     <div class="form-group" style="margin-top: 15px;">
                         <label asp-for="Password"><i data-lucide="lock" class="input-icon"></i> Password</label>
                         <div style="position: relative;">
-                            <input asp-for="Password" type="password" value="password" placeholder="Enter password" autocomplete="new-password" id="passwordInput" style="padding-right: 45px; width: 100%;" />
+                            <input asp-for="Password" type="password" placeholder="Enter password" autocomplete="new-password" id="passwordInput" style="padding-right: 45px; width: 100%;" required />
                             <button type="button" id="togglePassword" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: none; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; color: #64748b;">
                                 <span id="eyeIcon"><i data-lucide="eye" style="width: 20px; height: 20px;"></i></span>
                                 <span id="eyeOffIcon" style="display: none;"><i data-lucide="eye-off" style="width: 20px; height: 20px;"></i></span>
@@ -50,7 +47,6 @@
                         </div>
                     </div>
 
-                    <!-- Remember Me -->
                     <div class="form-row" style="margin-bottom: 20px;">
                         <div class="checkbox-group">
                             <input asp-for="RememberMe" type="checkbox" id="rememberMe" />
@@ -58,7 +54,6 @@
                         </div>
                     </div>
 
-                    <!-- Submit Action -->
                     <div class="form-actions">
                         <button type="submit" class="btn btn-primary btn-block">
                             Secure Login <i data-lucide="shield-check"></i>
@@ -67,7 +62,6 @@
                 </form>
             </div>
 
-            <!-- Card Footer -->
             <div class="login-card-footer" style="display: flex; flex-direction: column; gap: 10px;">
                 <div style="display: flex; justify-content: space-between; width: 100%; font-size: 13px;">
                     <a href="/Home/Roles"><i data-lucide="chevron-left" class="icon-sm"></i> Back to Portals</a>
@@ -95,38 +89,6 @@
                 eyeIcon.style.display = 'block';
                 eyeOffIcon.style.display = 'none';
             }
-        });
-
-        document.getElementById('loginForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const usernameInput = document.getElementById('usernameInput');
-            const passwordInput = document.getElementById('passwordInput');
-            
-            const payload = {
-                username: usernameInput ? usernameInput.value : "",
-                password: passwordInput ? passwordInput.value : ""
-            };
-
-            fetch('/api/auth/login', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(payload)
-            })
-            .then(res => {
-                if (!res.ok) {
-                    return res.text().then(text => { throw new Error(text || "Login failed."); });
-                }
-                return res.json();
-            })
-            .then(data => {
-                alert("Login successful via Admin API!");
-                window.location.href = "/admin/dashboard";
-            })
-            .catch(err => {
-                alert(err.message);
-            });
         });
     </script>
 }

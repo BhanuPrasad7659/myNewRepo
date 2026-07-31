@@ -1,79 +1,60 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using CogMediHospitalManagementSystem.Services.Interfaces;
 using CogMediHospitalManagementSystem.ViewModels;
-using System;
+using CogMediHospitalManagementSystem.Models;
+using CogMediHospitalManagementSystem.Repositories.Interfaces;
 using System.Collections.Generic;
-using System.Linq;
+using System.Threading.Tasks;
 
 namespace CogMediHospitalManagementSystem.Controllers
 {
     [Authorize]
-    public class ReportsController : Controller
+    public class ReportsController : BaseController
     {
-                private readonly IOrderTestLabService _orderTestLabService;
-        private readonly IAdmissionService _admissionService;
-        private readonly IPatientService _patientService;
-        private readonly IBillingService _billingService;
-        private readonly IPharmacyService _pharmacyService;
-
-        public ReportsController(IOrderTestLabService orderTestLabService, IAdmissionService admissionService, IPatientService patientService, IBillingService billingService, IPharmacyService pharmacyService)
+        public ReportsController()
         {
-            _orderTestLabService = orderTestLabService;
-            _admissionService = admissionService;
-            _patientService = patientService;
-            _billingService = billingService;
-            _pharmacyService = pharmacyService;
         }
 
         [Route("reports")]
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            var patients = _patientService.GetPatients();
-            var admissions = _admissionService.GetAdmissions();
-            var bills = _billingService.GetBillingRecords();
-            var labOrders = _orderTestLabService.GetOrderTestLabs(); // Updated
-            var pharmacy = _pharmacyService.GetPharmacyRecords();
+            var analytics = await GetAsync<AnalyticsResponse>("api/reports/analytics") ?? new AnalyticsResponse();
 
-            // 1. Monthly Revenue Analytics
-            var last6Months = Enumerable.Range(0, 6)
-                .Select(i => DateTime.Today.AddMonths(-i))
-                .Reverse()
-                .ToList();
-
-            var monthlyLabels = last6Months.Select(m => m.ToString("MMM")).ToList();
-            var monthlyValues = _billingService.GetMonthlyRevenue(last6Months);
-
-            // 2. Admissions by Department/Ward Data
-            var wardData = _admissionService.GetWardAdmissionsData();
-
-            // 3. Lab Test Volumes Data
-            var labData = _orderTestLabService.GetLabTestVolumesData();
-
-            // 4. Recent Paid Invoices Feed
-            ViewBag.RecentPaidBills = _billingService.GetRecentPaidBills(5);
-
-            // 5. Departmental Wards Summary
-            ViewBag.WardSummary = _admissionService.GetWardSummaries();
+            ViewBag.RecentPaidBills = analytics.RecentPaidBills;
+            ViewBag.WardSummary = analytics.WardSummaries;
 
             var viewModel = new ReportViewModel
             {
-                TotalRevenue = _billingService.GetTotalPaidRevenue(),
-                TotalAdmissions = admissions.Count,
-                TotalLabTests = labOrders.Count,
-                TotalDispensedMedicines = pharmacy.Count(p => p.Status.Equals("DISPENSED", StringComparison.OrdinalIgnoreCase)),
-
-                MonthlyRevenueLabels = monthlyLabels,
-                MonthlyRevenueValues = monthlyValues,
-
-                DepartmentLabels = wardData.Labels,
-                DepartmentValues = wardData.Values,
-
-                LabTestLabels = labData.Labels,
-                LabTestValues = labData.Values
+                TotalRevenue = analytics.TotalPaidRevenue,
+                TotalAdmissions = analytics.TotalAdmissions,
+                TotalLabTests = analytics.TotalLabOrders,
+                TotalDispensedMedicines = analytics.TotalDispensedMedicines,
+                MonthlyRevenueLabels = analytics.RevenueLabels,
+                MonthlyRevenueValues = analytics.RevenueValues,
+                DepartmentLabels = analytics.WardDistribution?.Labels ?? new List<string>(),
+                DepartmentValues = analytics.WardDistribution?.Values ?? new List<int>(),
+                LabTestLabels = analytics.LabTestDistribution?.Labels ?? new List<string>(),
+                LabTestValues = analytics.LabTestDistribution?.Values ?? new List<int>()
             };
 
             return View(viewModel);
+        }
+
+        public class AnalyticsResponse
+        {
+            public int TotalPatients { get; set; }
+            public int TotalAdmissions { get; set; }
+            public int TotalBills { get; set; }
+            public int TotalLabOrders { get; set; }
+            public int TotalPharmacyRecords { get; set; }
+            public int TotalDispensedMedicines { get; set; }
+            public decimal TotalPaidRevenue { get; set; }
+            public List<string> RevenueLabels { get; set; } = new List<string>();
+            public List<decimal> RevenueValues { get; set; } = new List<decimal>();
+            public WardAnalyticsData? WardDistribution { get; set; }
+            public LabAnalyticsData? LabTestDistribution { get; set; }
+            public List<BillingRecord> RecentPaidBills { get; set; } = new List<BillingRecord>();
+            public List<WardSummaryItem> WardSummaries { get; set; } = new List<WardSummaryItem>();
         }
     }
 }

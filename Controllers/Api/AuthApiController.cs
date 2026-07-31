@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Threading.Tasks;
 using System.Collections.Generic;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CogMediHospitalManagementSystem.Controllers.Api
 {
@@ -22,11 +23,10 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             _userService = userService;
         }
 
-        // POST: api/auth/login
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginRequest request)
         {
-            if (request == null || string.IsNullOrEmpty(request.Username) || string.IsNullOrEmpty(request.Password))
+            if (request == null || string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Password))
             {
                 return BadRequest("Username and Password are required.");
             }
@@ -63,8 +63,8 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(new { Message = "Login successful", User = user.Username, Role = user.Role });
         }
 
-        // POST: api/auth/register
         [HttpPost("register")]
+        [Authorize(Roles = "admin")]
         public IActionResult Register([FromBody] RegisterRequest request)
         {
             if (request == null || string.IsNullOrEmpty(request.Username) || string.IsNullOrEmpty(request.Password) || string.IsNullOrEmpty(request.FullName))

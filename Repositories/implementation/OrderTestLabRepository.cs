@@ -2,7 +2,8 @@ using CogMediHospitalManagementSystem.Repositories.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.EntityFrameworkCore; // <-- ADDED for eager loading
+using Microsoft.EntityFrameworkCore; 
+
 using CogMediHospitalManagementSystem.Data;
 using CogMediHospitalManagementSystem.Models;
 
@@ -19,7 +20,6 @@ namespace CogMediHospitalManagementSystem.Repositories.implementation
 
         public List<OrderTestLab> GetOrderTestLabsForPatient(int patientId)
         {
-            // --> FIXED: Added .Include(l => l.Patient) to load the patient details
             return _context.OrderTestLabs
                 .Include(l => l.Patient)
                 .Where(l => l.PatientId == patientId)
@@ -28,7 +28,6 @@ namespace CogMediHospitalManagementSystem.Repositories.implementation
 
         public OrderTestLab CreateOrderTestLab(OrderTestLab order)
         {
-            // Auto-populate DoctorName if ID exists but name is missing
             if (order.DoctorId.HasValue && order.DoctorId.Value > 0 && string.IsNullOrWhiteSpace(order.DoctorName))
             {
                 var doctor = _context.Users.FirstOrDefault(u => u.Id == order.DoctorId.Value);
@@ -86,7 +85,6 @@ namespace CogMediHospitalManagementSystem.Repositories.implementation
             var labels = labGroups.Select(l => l.Test).ToList();
             var values = labGroups.Select(l => l.Count).ToList();
 
-            // Default fallback if no data exists
             if (labels.Count == 0)
             {
                 labels = new List<string> { "Blood CBC", "Chest X-Ray", "MRI Scan", "ECG" };
@@ -96,7 +94,6 @@ namespace CogMediHospitalManagementSystem.Repositories.implementation
             return new LabAnalyticsData { Labels = labels, Values = values };
         }
 
-        // Checks if ANY test was ordered (regardless of completion status)
         public bool HasCompletedOrderTestLab(int patientId)
         {
             return Find(l => l.PatientId == patientId).Any();

@@ -12,9 +12,8 @@ namespace CogMediHospitalManagementSystem.ViewModels
         public decimal MedicineCharges { get; set; }
         public decimal RoomCharges { get; set; }
         public decimal TotalAmount => ConsultationFee + LabCharges + MedicineCharges + RoomCharges;
-        public string Status { get; set; } = "PENDING"; // PENDING, PAID
-        
-        // Merged Discharge details
+        public string Status { get; set; } = "PENDING"; 
+
         public bool IsDischarged { get; set; }
         public string DischargeRemarks { get; set; } = string.Empty;
         

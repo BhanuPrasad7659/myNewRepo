@@ -8,7 +8,7 @@
 }
 
 <div class="dashboard-container">
-    <!-- Header -->
+    
     <div class="dashboard-header">
         <div class="header-text">
             <h2>Manage Operational Staff</h2>
@@ -20,7 +20,6 @@
         </div>
     </div>
 
-    <!-- Hire Staff Form -->
     <div class="details-grid" style="grid-template-columns: 1fr; margin-bottom: 24px;">
         <div class="form-card" style="background-color: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm);">
             <div class="card-header" style="padding: 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px;">
@@ -59,7 +58,6 @@
         </div>
     </div>
 
-    <!-- Staff Directory Table -->
     <div class="details-grid" style="grid-template-columns: 1fr;">
         <div class="table-card" style="background-color: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm);">
             <div class="card-header" style="padding: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
@@ -91,12 +89,13 @@
                                         <td><strong>@staff.FullName</strong></td>
                                         <td><code style="font-size: 13px;">@staff.Username</code></td>
                                         <td>
-                                            <span class="badge @(staff.Role == "receptionist" ? "badge-info" : staff.Role == "laboratory" ? "badge-primary" : staff.Role == "pharmacist" ? "badge-success" : "badge-warning")">
+                                            <span class="badge @(staff.Role == "receptionist" ? "badge-info" : staff.Role == "laboratory" ? "badge-primary" : (staff.Role == "pharmacist" || staff.Role == "pharmiacist") ? "badge-success" : "badge-warning")">
                                                 @staff.Role.ToUpper()
                                             </span>
                                         </td>
                                         <td class="text-right">
-                                            <form class="delete-staff-form" data-staff-id="@staff.Id" data-staff-name="@staff.FullName" style="display: inline;">
+                                            <form asp-action="RemoveStaff" asp-controller="Admin" method="post" style="display: inline;" onsubmit="return confirm('Are you sure you want to remove @staff.FullName? This cannot be undone.');">
+                                                <input type="hidden" name="userId" value="@staff.Id" />
                                                 <button type="submit" class="btn btn-outline btn-xs" style="color: var(--danger); border-color: var(--danger);">
                                                     <i data-lucide="trash-2" style="width: 12px; height: 12px;"></i> Remove
                                                 </button>
@@ -119,75 +118,4 @@
     </div>
 </div>
 
-@section Scripts {
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            const hireForm = document.getElementById("hireStaffForm");
-            if (hireForm) {
-                hireForm.addEventListener("submit", function (e) {
-                    e.preventDefault();
 
-                    const fullNameInput = hireForm.querySelector("[name='fullName']");
-                    const usernameInput = hireForm.querySelector("[name='username']");
-                    const passwordInput = hireForm.querySelector("[name='password']");
-                    const roleSelect = hireForm.querySelector("[name='role']");
-
-                    const payload = {
-                        fullName: fullNameInput ? fullNameInput.value : "",
-                        username: usernameInput ? usernameInput.value : "",
-                        password: passwordInput ? passwordInput.value : "",
-                        role: roleSelect ? roleSelect.value : ""
-                    };
-
-                    fetch("/api/admin/users", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify(payload)
-                    })
-                    .then(res => {
-                        if (!res.ok) {
-                            return res.text().then(text => { throw new Error(text || "Failed to hire staff."); });
-                        }
-                        return res.json();
-                    })
-                    .then(data => {
-                        alert("Staff member hired successfully via Admin API!");
-                        window.location.reload();
-                    })
-                    .catch(err => {
-                        alert(err.message);
-                    });
-                });
-            }
-
-            const deleteForms = document.querySelectorAll(".delete-staff-form");
-            deleteForms.forEach(form => {
-                form.addEventListener("submit", function (e) {
-                    e.preventDefault();
-                    const staffId = form.getAttribute("data-staff-id");
-                    const staffName = form.getAttribute("data-staff-name");
-
-                    if (!confirm("Are you sure you want to remove " + staffName + "? This cannot be undone.")) {
-                        return;
-                    }
-
-                    fetch("/api/admin/users/" + staffId, {
-                        method: "DELETE"
-                    })
-                    .then(res => {
-                        if (!res.ok) {
-                            throw new Error("Failed to remove staff member.");
-                        }
-                        alert("Staff member removed successfully via Admin API!");
-                        window.location.reload();
-                    })
-                    .catch(err => {
-                        alert(err.message);
-                    });
-                });
-            });
-        });
-    </script>
-}

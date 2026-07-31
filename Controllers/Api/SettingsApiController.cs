@@ -1,12 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CogMediHospitalManagementSystem.Controllers.Api
 {
     [ApiController]
     [Route("api/settings")]
+    [Authorize]
     public class SettingsApiController : ControllerBase
     {
-        // POST: api/settings/save-hospital
         [HttpPost("save-hospital")]
         public IActionResult SaveHospital([FromBody] HospitalSettingsRequest request)
         {
@@ -17,7 +18,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(new { Message = "Hospital settings updated successfully (in-memory demo)!", Data = request });
         }
 
-        // POST: api/settings/change-password
         [HttpPost("change-password")]
         public IActionResult ChangePassword([FromBody] ChangePasswordRequest request)
         {

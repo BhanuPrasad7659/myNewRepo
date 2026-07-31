@@ -1,7 +1,7 @@
 @model BillingRecord
 @{
     ViewData["Title"] = "Print Paid Invoice Receipt";
-    ViewData["HideShell"] = true; // Hide sidebars and default navbar so only the receipt is visible!
+    ViewData["HideShell"] = true; 
 }
 
 @section Styles {
@@ -30,7 +30,6 @@
             padding: 20px 0;
         }
 
-        /* Action bar for Print / Back */
         .action-bar {
             display: flex;
             justify-content: space-between;
@@ -75,7 +74,6 @@
             background: var(--bg-light);
         }
 
-        /* Invoice Container Styles */
         .invoice-container {
             background: white;
             padding: 40px;
@@ -85,7 +83,6 @@
             position: relative;
         }
 
-        /* Invoice Sheet Top Header Section */
         .invoice-header {
             display: flex;
             justify-content: space-between;
@@ -133,7 +130,6 @@
             color: var(--success);
         }
 
-        /* Details Grid: Bill To vs Invoice Details */
         .details-grid {
             display: grid;
             grid-template-columns: 1.2fr 1fr;
@@ -204,7 +200,6 @@
             color: var(--text-main);
         }
 
-        /* Itemized Charges Table */
         .charges-table {
             width: 100%;
             border-collapse: collapse;
@@ -245,7 +240,6 @@
             text-align: right;
         }
 
-        /* Invoice Footer / Declaration */
         .invoice-footer {
             margin-top: 50px;
             display: flex;
@@ -270,7 +264,6 @@
             color: var(--text-main);
         }
 
-        /* Print Media Queries */
         @@media print {
             body {
                 background: white;
@@ -298,7 +291,7 @@
 }
 
 <div class="invoice-outer-wrapper">
-    <!-- Top Action Toolbar (Hidden during print) -->
+    
     <div class="action-bar no-print">
         <a href="/billing/payments?patientId=@Model.PatientId" class="btn btn-outline">
             <i data-lucide="arrow-left"></i> Back to Payments Desk
@@ -308,9 +301,8 @@
         </button>
     </div>
 
-    <!-- Printable Invoice Sheet -->
     <div class="invoice-container">
-        <!-- Header -->
+        
         <div class="invoice-header">
             <div class="hospital-info">
                 <h2>COGMEDI HOSPITAL</h2>
@@ -326,9 +318,8 @@
             </div>
         </div>
 
-        <!-- Details Info Grid -->
         <div class="details-grid">
-            <!-- Patient Info Card -->
+            
             <div class="details-section">
                 <h3>Patient Details (Bill To)</h3>
                 <div class="patient-card">
@@ -353,7 +344,6 @@
                 </div>
             </div>
 
-            <!-- Invoice Metadata -->
             <div class="details-section">
                 <h3>Invoice Details</h3>
                 <ul class="meta-list">
@@ -384,7 +374,6 @@
             </div>
         </div>
 
-        <!-- Table of Charges -->
         <table class="charges-table">
             <thead>
                 <tr>
@@ -422,7 +411,6 @@
             </tbody>
         </table>
 
-        <!-- Footer / Notes -->
         <div class="invoice-footer">
             <div class="terms-note">
                 <strong>Important Note:</strong> This is a computer-generated paid receipt validation sheet. No manual signature is required for claim processing. For any clarification regarding details, please contact the Billing desk at CogMedi Hospital.

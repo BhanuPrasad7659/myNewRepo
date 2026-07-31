@@ -1,38 +1,29 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using CogMediHospitalManagementSystem.Services.Interfaces;
 using CogMediHospitalManagementSystem.ViewModels;
 using CogMediHospitalManagementSystem.Models;
+using CogMediHospitalManagementSystem.DTOs;
 using System;
 using System.Linq;
 using System.Collections.Generic;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Threading.Tasks;
 
 namespace CogMediHospitalManagementSystem.Controllers
 {
     [Authorize(Roles = "admin,billing discharge")]
-    public class BillingController : Controller
+    public class BillingController : BaseController
     {
-                private readonly IDischargeService _dischargeService;
-        private readonly IBillingService _billingService;
-        private readonly IPatientService _patientService;
-        private readonly IPharmacyService _pharmacyService;
-        private readonly IOrderTestLabService _orderTestLabService;
-        private readonly IMedicineStockService _medicineStockService;
-
-        public BillingController(IDischargeService dischargeService, IBillingService billingService, IPatientService patientService, IPharmacyService pharmacyService, IOrderTestLabService orderTestLabService, IMedicineStockService medicineStockService)
+        public BillingController()
         {
-            _dischargeService = dischargeService;
-            _billingService = billingService;
-            _patientService = patientService;
-            _pharmacyService = pharmacyService;
-            _orderTestLabService = orderTestLabService;
-            _medicineStockService = medicineStockService;
         }
 
         [Route("billing/dashboard")]
-        public IActionResult Dashboard()
+        public async Task<IActionResult> Dashboard()
         {
-            var bills = _billingService.GetBillingRecords();
+            var bills = await GetAsync<List<BillingRecord>>("api/billing") ?? new List<BillingRecord>();
+
             var pending = bills.Count(b => b.Status == "PENDING");
             var paid = bills.Count(b => b.Status == "PAID");
             var totalRevenue = bills.Where(b => b.Status == "PAID").Sum(b => b.TotalAmount);
@@ -58,9 +49,21 @@ namespace CogMediHospitalManagementSystem.Controllers
 
         [HttpGet]
         [Route("billing/payments")]
-        public IActionResult Payments(int? patientId)
+        public async Task<IActionResult> Payments(int? patientId)
         {
-            var patients = _patientService.GetPatients();
+            var patientDtos = await GetAsync<List<PatientDto>>("api/receptionist/patients") ?? new List<PatientDto>();
+
+            var patients = patientDtos.Select(p => new Patient
+            {
+                PatientId = p.PatientId,
+                Name = p.Name,
+                Age = p.Age,
+                Gender = p.Gender,
+                Address = p.Address,
+                ContactNumber = p.ContactNumber,
+                Status = p.Status
+            }).ToList();
+
             ViewBag.PatientsList = patients;
 
             BillingViewModel? viewModel = null;
@@ -68,9 +71,9 @@ namespace CogMediHospitalManagementSystem.Controllers
 
             if (patientId.HasValue && patientId.Value > 0)
             {
-                selectedPatient = _patientService.GetPatient(patientId.Value);
-                var bill = _billingService.GetBillingForPatient(patientId.Value);
+                selectedPatient = patients.FirstOrDefault(p => p.PatientId == patientId.Value);
 
+                var bill = await GetAsync<BillingRecord>($"api/billing/patient/{patientId.Value}");
                 if (bill != null)
                 {
                     viewModel = new BillingViewModel
@@ -90,28 +93,33 @@ namespace CogMediHospitalManagementSystem.Controllers
                 }
                 else
                 {
-                    decimal room = 0;
+                    decimal room = selectedPatient?.Status == "ADMITTED" ? 1500 : 0;
                     decimal lab = 0;
                     decimal medicine = 0;
 
-                    if (selectedPatient?.Status == "ADMITTED")
+                    var labResponse = await GetAsync<List<OrderTestLab>>($"api/lab/orders/patient/{patientId.Value}");
+                    if (labResponse != null)
                     {
-                        room = 1500;
+                        lab = labResponse.Count * 800;
                     }
 
-                    var tests = _orderTestLabService.GetOrderTestLabsForPatient(patientId.Value); // Updated
-                    lab = tests.Count * 800;
-
-                    var prescriptions = _pharmacyService.GetPharmacyRecords().Where(p => p.PatientId == patientId.Value);
-                    var priceDict = _medicineStockService.MedicinePrices;
-                    medicine = prescriptions.Sum(p => {
-                        var cleanName = p.MedicineName?.Trim() ?? "";
-                        if (priceDict.TryGetValue(cleanName, out decimal pPrice))
+                    var pharmResponse = await GetAsync<List<PharmacyRecord>>("api/pharmacist/records");
+                    if (pharmResponse != null)
+                    {
+                        var patientPrescriptions = pharmResponse.Where(p => p.PatientId == patientId.Value).ToList();
+                        var pricesResponse = await GetAsync<Dictionary<string, decimal>>("api/pharmacist/prices");
+                        if (pricesResponse != null)
                         {
-                            return pPrice * p.Quantity;
+                            medicine = patientPrescriptions.Sum(p => {
+                                var cleanName = p.MedicineName?.Trim() ?? "";
+                                if (pricesResponse.TryGetValue(cleanName, out decimal pPrice))
+                                {
+                                    return pPrice * p.Quantity;
+                                }
+                                return 10.00m * p.Quantity;
+                            });
                         }
-                        return 10.00m * p.Quantity;
-                    });
+                    }
 
                     viewModel = new BillingViewModel
                     {
@@ -133,23 +141,41 @@ namespace CogMediHospitalManagementSystem.Controllers
 
         [HttpPost]
         [Route("billing/generate")]
-        public IActionResult GenerateBill(int patientId, decimal consultationFee, decimal labCharges, decimal medicineCharges, decimal roomCharges)
+        public async Task<IActionResult> GenerateBill(int patientId, decimal consultationFee, decimal labCharges, decimal medicineCharges, decimal roomCharges)
         {
-            var patient = _patientService.GetPatient(patientId);
-            if (patient == null)
+            var patResponse = await GetAsync<PatientDto>($"api/receptionist/patients/{patientId}");
+            if (patResponse == null)
             {
                 TempData["ErrorMessage"] = "Patient not found.";
                 return RedirectToAction("Payments");
             }
 
-            var bill = _billingService.GenerateBill(patientId, consultationFee, labCharges, medicineCharges, roomCharges);
-            TempData["SuccessMessage"] = $"Bill generated successfully for {patient.Name}! Total: ₹{bill.TotalAmount}";
+            var payload = new
+            {
+                PatientId = patientId,
+                ConsultationFee = consultationFee,
+                LabCharges = labCharges,
+                MedicineCharges = medicineCharges,
+                RoomCharges = roomCharges
+            };
+
+            var response = await SendAsync("api/billing", HttpMethod.Post, payload);
+            if (response != null && response.IsSuccessStatusCode)
+            {
+                var bill = await response.Content.ReadFromJsonAsync<BillingRecord>();
+                TempData["SuccessMessage"] = $"Bill generated successfully for {patResponse.Name}! Total: ₹{bill?.TotalAmount ?? 0}";
+            }
+            else
+            {
+                TempData["ErrorMessage"] = "Failed to generate bill via API.";
+            }
+
             return RedirectToAction("Payments", new { patientId = patientId });
         }
 
         [HttpGet]
         [Route("billing/pay-bill")]
-        public IActionResult PayBill(int billingRecordId)
+        public async Task<IActionResult> PayBill(int billingRecordId)
         {
             if (billingRecordId <= 0)
             {
@@ -157,16 +183,26 @@ namespace CogMediHospitalManagementSystem.Controllers
                 return RedirectToAction("Payments");
             }
 
-            var bills = _billingService.GetBillingRecords();
-            var bill = bills.FirstOrDefault(b => b.BillingRecordId == billingRecordId);
-
+            var bill = await GetAsync<BillingRecord>($"api/billing/{billingRecordId}");
             if (bill == null)
             {
                 TempData["ErrorMessage"] = "Billing record not found.";
                 return RedirectToAction("Payments");
             }
 
-            var patient = _patientService.GetPatient(bill.PatientId);
+            Patient? patient = null;
+            var patResponse = await GetAsync<PatientDto>($"api/receptionist/patients/{bill.PatientId}");
+            if (patResponse != null)
+            {
+                patient = new Patient
+                {
+                    PatientId = patResponse.PatientId,
+                    Name = patResponse.Name,
+                    Age = patResponse.Age,
+                    Gender = patResponse.Gender,
+                    Status = patResponse.Status
+                };
+            }
 
             var viewModel = new BillingViewModel
             {
@@ -188,11 +224,9 @@ namespace CogMediHospitalManagementSystem.Controllers
 
         [HttpPost]
         [Route("billing/pay-bill")]
-        public IActionResult ProcessBillPayment(int billingRecordId, string paymentMode, string? upiApp, string? upiId, string? cardNumber, decimal? cashReceived)
+        public async Task<IActionResult> ProcessBillPayment(int billingRecordId, string paymentMode, string? upiApp, string? upiId, string? cardNumber, decimal? cashReceived)
         {
-            var bills = _billingService.GetBillingRecords();
-            var bill = bills.FirstOrDefault(b => b.BillingRecordId == billingRecordId);
-
+            var bill = await GetAsync<BillingRecord>($"api/billing/{billingRecordId}");
             if (bill == null)
             {
                 TempData["ErrorMessage"] = "Billing record not found.";
@@ -219,36 +253,50 @@ namespace CogMediHospitalManagementSystem.Controllers
                 finalMethod = $"Credit/Debit Card{cardLast4}";
             }
 
-            var random = new Random();
-            string txnId = $"TXN{DateTime.Now:yyyyMMdd}{random.Next(100000, 999999)}";
+            var payResponse = await SendAsync($"api/billing/pay/{billingRecordId}", HttpMethod.Put);
+            if (payResponse != null && payResponse.IsSuccessStatusCode)
+            {
+                var random = new Random();
+                string txnId = $"TXN{DateTime.Now:yyyyMMdd}{random.Next(100000, 999999)}";
+                TempData["SuccessMessage"] = $"Payment of ₹{bill.TotalAmount:N2} processed successfully via {finalMethod}! Transaction Ref: {txnId}";
+                return RedirectToAction("PrintInvoice", new { billingRecordId = billingRecordId });
+            }
+            else
+            {
+                TempData["ErrorMessage"] = "Failed to process payment via API.";
+            }
 
-            _billingService.ProcessPayment(billingRecordId, finalMethod, txnId);
-
-            TempData["SuccessMessage"] = $"Payment of ₹{bill.TotalAmount:N2} processed successfully via {finalMethod}! Transaction Ref: {txnId}";
-            return RedirectToAction("PrintInvoice", new { billingRecordId = billingRecordId });
+            return RedirectToAction("Payments");
         }
 
         [HttpPost]
         [Route("billing/pay")]
-        public IActionResult CollectPayment(int billingRecordId)
+        public async Task<IActionResult> CollectPayment(int billingRecordId)
         {
-            var bills = _billingService.GetBillingRecords();
-            var bill = bills.FirstOrDefault(b => b.BillingRecordId == billingRecordId);
-
+            var bill = await GetAsync<BillingRecord>($"api/billing/{billingRecordId}");
             if (bill == null)
             {
                 TempData["ErrorMessage"] = "Billing record not found.";
                 return RedirectToAction("Payments");
             }
 
-            _billingService.ProcessPayment(billingRecordId, "Pay the Bill", $"TXN{DateTime.Now:yyyyMMddHHmmss}");
-            TempData["SuccessMessage"] = $"Payment of ₹{bill.TotalAmount} collected successfully! Bill status: PAID.";
-            return RedirectToAction("PrintInvoice", new { billingRecordId = billingRecordId });
+            var payResponse = await SendAsync($"api/billing/pay/{billingRecordId}", HttpMethod.Put);
+            if (payResponse != null && payResponse.IsSuccessStatusCode)
+            {
+                TempData["SuccessMessage"] = $"Payment of ₹{bill.TotalAmount} collected successfully! Bill status: PAID.";
+                return RedirectToAction("PrintInvoice", new { billingRecordId = billingRecordId });
+            }
+            else
+            {
+                TempData["ErrorMessage"] = "Failed to collect payment via API.";
+            }
+
+            return RedirectToAction("Payments");
         }
 
         [HttpGet]
         [Route("billing/print-invoice")]
-        public IActionResult PrintInvoice(int billingRecordId)
+        public async Task<IActionResult> PrintInvoice(int billingRecordId)
         {
             if (billingRecordId <= 0)
             {
@@ -256,18 +304,24 @@ namespace CogMediHospitalManagementSystem.Controllers
                 return RedirectToAction("Payments");
             }
 
-            var bills = _billingService.GetBillingRecords();
-            var bill = bills.FirstOrDefault(b => b.BillingRecordId == billingRecordId);
-
+            var bill = await GetAsync<BillingRecord>($"api/billing/{billingRecordId}");
             if (bill == null)
             {
                 TempData["ErrorMessage"] = "Invoice not found.";
                 return RedirectToAction("Payments");
             }
 
-            if (bill.Patient == null)
+            var patResponse = await GetAsync<PatientDto>($"api/receptionist/patients/{bill.PatientId}");
+            if (patResponse != null)
             {
-                bill.Patient = _patientService.GetPatient(bill.PatientId);
+                bill.Patient = new Patient
+                {
+                    PatientId = patResponse.PatientId,
+                    Name = patResponse.Name,
+                    Age = patResponse.Age,
+                    Gender = patResponse.Gender,
+                    Status = patResponse.Status
+                };
             }
 
             return View(bill);
@@ -275,29 +329,38 @@ namespace CogMediHospitalManagementSystem.Controllers
 
         [HttpPost]
         [Route("billing/discharge")]
-        public IActionResult DischargePatient(int patientId, string remarks)
+        public async Task<IActionResult> DischargePatient(int patientId, string remarks)
         {
             if (string.IsNullOrWhiteSpace(remarks))
             {
                 remarks = "Discharged from hospital. Bill paid in full.";
             }
 
-            var patient = _patientService.GetPatient(patientId);
-            if (patient == null)
+            var patResponse = await GetAsync<PatientDto>($"api/receptionist/patients/{patientId}");
+            if (patResponse == null)
             {
                 TempData["ErrorMessage"] = "Patient not found.";
                 return RedirectToAction("Payments");
             }
 
-            var bill = _billingService.GetBillingForPatient(patientId);
+            var bill = await GetAsync<BillingRecord>($"api/billing/patient/{patientId}");
             if (bill == null || bill.Status != "PAID")
             {
                 TempData["ErrorMessage"] = "Cannot discharge patient. Bill is either not generated or outstanding.";
                 return RedirectToAction("Payments", new { patientId = patientId });
             }
 
-            _dischargeService.DischargePatient(patientId, remarks);
-            TempData["SuccessMessage"] = $"Patient {patient.Name} has been discharged successfully! Status set to DISCHARGED.";
+            var dischargeUrl = $"api/billing/discharge/{patientId}?remarks={Uri.EscapeDataString(remarks)}";
+            var dischargeResponse = await SendAsync(dischargeUrl, HttpMethod.Put);
+            if (dischargeResponse != null && dischargeResponse.IsSuccessStatusCode)
+            {
+                TempData["SuccessMessage"] = $"Patient {patResponse.Name} has been discharged successfully! Status set to DISCHARGED.";
+            }
+            else
+            {
+                TempData["ErrorMessage"] = "Failed to discharge patient via API.";
+            }
+
             return RedirectToAction("Payments", new { patientId = patientId });
         }
     }

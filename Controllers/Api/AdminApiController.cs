@@ -3,11 +3,13 @@ using CogMediHospitalManagementSystem.Services.Interfaces;
 using CogMediHospitalManagementSystem.Models;
 using CogMediHospitalManagementSystem.DTOs;
 using System.Linq;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CogMediHospitalManagementSystem.Controllers.Api
 {
     [ApiController]
     [Route("api/admin")]
+    [Authorize(Roles = "admin")]
     public class AdminApiController : ControllerBase
     {
         private readonly IUserService _userService;
@@ -17,7 +19,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             _userService = userService;
         }
 
-        // GET: api/admin/users
         [HttpGet("users")]
         public IActionResult GetUsers()
         {
@@ -26,7 +27,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(dtos);
         }
 
-        // GET: api/admin/users/{id}
         [HttpGet("users/{id:int}")]
         public IActionResult GetUser(int id)
         {
@@ -35,7 +35,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(user.ToDto());
         }
 
-        // POST: api/admin/users
         [HttpPost("users")]
         public IActionResult CreateUser([FromBody] UserCreateDto requestDto)
         {
@@ -61,7 +60,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return CreatedAtAction(nameof(GetUser), new { id = createdUser?.Id ?? 0 }, createdUser?.ToDto());
         }
 
-        // PUT: api/admin/users/{id}
         [HttpPut("users/{id:int}")]
         public IActionResult UpdateUser(int id, [FromBody] UserUpdateDto requestDto)
         {
@@ -99,7 +97,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(updatedUser?.ToDto());
         }
 
-        // DELETE: api/admin/users/{id}
         [HttpDelete("users/{id:int}")]
         public IActionResult DeleteUser(int id)
         {

@@ -9,7 +9,7 @@ namespace CogMediHospitalManagementSystem.Models
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int LabOrderId { get; set; }
-        
+
         [Required]
         public int PatientId { get; set; }
 
@@ -24,15 +24,15 @@ namespace CogMediHospitalManagementSystem.Models
         [Required]
         [StringLength(100)]
         [Display(Name = "Test Name")]
-        public string TestName { get; set; } = string.Empty; // CBC Test, X-Ray, MRI, etc.
+        public string TestName { get; set; } = string.Empty;
 
         [Required]
         [StringLength(30)]
-        public string Status { get; set; } = "ORDERED"; // ORDERED, IN_PROGRESS, COMPLETED
+        public string Status { get; set; } = "ORDERED";
 
         [StringLength(1000)]
         [Display(Name = "Lab Result")]
-        public string Result { get; set; } = string.Empty; // Results text, e.g., "Hemoglobin 14.2 g/dL (Normal)"
+        public string Result { get; set; } = string.Empty;
 
         [DataType(DataType.DateTime)]
         [Display(Name = "Order Date")]

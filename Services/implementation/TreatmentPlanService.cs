@@ -26,7 +26,6 @@ namespace CogMediHospitalManagementSystem.Services.implementation
 
         public TreatmentPlan CreateTreatmentPlan(TreatmentPlan plan)
         {
-            // STRICT RULE: Doctor cannot start treatment without a completed lab test result.
             var hasCompletedLab = _orderTestLabRepository.GetOrderTestLabsForPatient(plan.PatientId)
                 .Any(l => l.Status.Equals("COMPLETED", StringComparison.OrdinalIgnoreCase));
 
@@ -35,7 +34,6 @@ namespace CogMediHospitalManagementSystem.Services.implementation
                 throw new InvalidOperationException("Cannot start treatment. You must wait for the lab technician to upload the test results first.");
             }
 
-            // Ensure none of these hit the DB as NULL
             plan.Medication = plan.Medication ?? "";
             plan.Duration = plan.Duration ?? "";
             plan.Instructions = plan.Instructions ?? "";

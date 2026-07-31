@@ -11,7 +11,6 @@ namespace CogMediHospitalManagementSystem.Repositories.Interfaces
         void UpdateStatus(int patientId, string status);
         void AssignDoctorToPatient(int patientId, int doctorId, string doctorName);
 
-        // --> NEW LINE <--
         void AssignBedToPatient(int patientId, string ward, string bedNumber);
     }
 }

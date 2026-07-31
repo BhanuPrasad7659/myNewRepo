@@ -17,7 +17,7 @@
     </div>
 
     <div class="settings-layout">
-        <!-- LEFT COLUMN: TABS SELECTOR PANEL -->
+        
         <aside class="settings-sidebar">
             <ul class="settings-tabs">
                 <li class="tab-item active" onclick="switchSettingsTab(event, 'hospital-tab')">
@@ -35,9 +35,8 @@
             </ul>
         </aside>
 
-        <!-- RIGHT COLUMN: TAB CONTENT DISPLAY PANEL -->
         <main class="settings-content-panel">
-            <!-- TAB 1: HOSPITAL DETAILS -->
+            
             <div class="settings-tab-content active" id="hospital-tab">
                 <div class="card-header">
                     <h4>Hospital Branding Details</h4>
@@ -81,7 +80,6 @@
                 </form>
             </div>
 
-            <!-- TAB 2: USER PROFILE -->
             <div class="settings-tab-content" id="profile-tab">
                 <div class="card-header">
                     <h4>Employee Profile Credentials</h4>
@@ -131,7 +129,6 @@
                 </div>
             </div>
 
-            <!-- TAB 3: NOTIFICATIONS -->
             <div class="settings-tab-content" id="notifications-tab">
                 <div class="card-header">
                     <h4>Notification Alert Parameters</h4>
@@ -178,7 +175,6 @@
                 </div>
             </div>
 
-            <!-- TAB 4: SECURITY -->
             <div class="settings-tab-content" id="security-tab">
                 <div class="card-header">
                     <h4>Change Portal Password</h4>
@@ -211,21 +207,16 @@
 @section Scripts {
     <script>
         function switchSettingsTab(event, tabId) {
-            // Remove active class from all tab items
             const tabs = document.querySelectorAll('.settings-tabs .tab-item');
             tabs.forEach(t => t.classList.remove('active'));
 
-            // Remove active class from all tab contents
             const contents = document.querySelectorAll('.settings-tab-content');
             contents.forEach(c => c.classList.remove('active'));
 
-            // Add active class to clicked tab item
             event.currentTarget.classList.add('active');
 
-            // Add active class to targeted tab content
             document.getElementById(tabId).classList.add('active');
-            
-            // Reinitialize lucide icons just in case
+
             lucide.createIcons();
         }
 

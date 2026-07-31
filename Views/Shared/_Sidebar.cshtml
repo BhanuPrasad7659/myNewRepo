@@ -1,5 +1,5 @@
 <aside class="app-sidebar" id="appSidebar">
-    <!-- Sidebar Branding -->
+    
     <a href="/" class="sidebar-brand" style="text-decoration: none;">
         <div class="brand-logo">
             <i data-lucide="activity" class="brand-icon"></i>
@@ -10,48 +10,47 @@
         </div>
     </a>
 
-    <!-- Navigation Links -->
     <nav class="sidebar-nav">
         <ul>
-            <!-- Dashboard Link (Dynamic routing based on Role) -->
+            
             @if (User.IsInRole("admin"))
             {
                 <li class="@(Context.Request.Path.Value?.Contains("/admin/dashboard") == true ? "active" : "")">
                     <a href="/admin/dashboard"><i data-lucide="layout-dashboard"></i> <span>Dashboard</span></a>
                 </li>
-                <!-- Admission (Admin & Receptionist) -->
+                
                 <li class="@(Context.Request.Path.Value?.Contains("/receptionist/admission") == true ? "active" : "")">
                     <a href="/receptionist/admission"><i data-lucide="user-plus"></i> <span>Admission</span></a>
                 </li>
-                <!-- EHR Records (Doctor) -->
+                
                 <li class="@(Context.Request.Path.Value?.Contains("/doctor/ehr") == true ? "active" : "")">
                     <a href="/doctor/ehr"><i data-lucide="folder-heart"></i> <span>EHR Records</span></a>
                 </li>
-                <!-- Treatment (Doctor) -->
+                
                 <li class="@(Context.Request.Path.Value?.Contains("/doctor/treatment") == true ? "active" : "")">
                     <a href="/doctor/treatment"><i data-lucide="stethoscope"></i> <span>Treatment</span></a>
                 </li>
-                <!-- Lab Order (Lab Test) -->
+                
                 <li class="@(Context.Request.Path.Value?.Contains("/lab/orders") == true ? "active" : "")">
                     <a href="/lab/orders"><i data-lucide="test-tube-2"></i> <span>Lab Orders</span></a>
                 </li>
-                <!-- Pharmacy (Pharmacist) -->
+                
                 <li class="@(Context.Request.Path.Value?.Contains("/pharmacist/dispensing") == true ? "active" : "")">
                     <a href="/pharmacist/dispensing"><i data-lucide="pill"></i> <span>Pharmacy</span></a>
                 </li>
-                <!-- Billing & Discharge (Admin only) -->
+                
                 <li class="@(Context.Request.Path.Value?.Contains("/billing/payments") == true ? "active" : "")">
                     <a href="/billing/payments"><i data-lucide="credit-card"></i> <span>Billing & Discharge</span></a>
                 </li>
-                <!-- Reports (Admin only) -->
+                
                 <li class="@(Context.Request.Path.Value?.Contains("/reports") == true ? "active" : "")">
                     <a href="/reports"><i data-lucide="bar-chart-3"></i> <span>Reports</span></a>
                 </li>
-                <!-- Manage Doctors (Admin only) -->
+                
                 <li class="@(Context.Request.Path.Value?.Contains("/admin/doctors") == true ? "active" : "")">
                     <a href="/admin/doctors"><i data-lucide="heart-pulse"></i> <span>Manage Doctors</span></a>
                 </li>
-                <!-- Manage Operational Staff (Admin only) -->
+                
                 <li class="@(Context.Request.Path.Value?.Contains("/admin/staff") == true ? "active" : "")">
                     <a href="/admin/staff"><i data-lucide="users-2"></i> <span>Manage Staff</span></a>
                 </li>
@@ -61,26 +60,26 @@
                 <li class="@(Context.Request.Path.Value?.Contains("/receptionist/dashboard") == true ? "active" : "")">
                     <a href="/receptionist/dashboard"><i data-lucide="layout-dashboard"></i> <span>Dashboard</span></a>
                 </li>
-                <!-- Admission (Admin & Receptionist) -->
+                
                 <li class="@(Context.Request.Path.Value?.Contains("/receptionist/admission") == true ? "active" : "")">
                     <a href="/receptionist/admission"><i data-lucide="user-plus"></i> <span>Admission</span></a>
                 </li>
-                <!-- Billing & Discharge removed for Receptionist -->
+                
             }
             else if (User.IsInRole("doctor"))
             {
                 <li class="@(Context.Request.Path.Value?.Contains("/doctor/dashboard") == true ? "active" : "")">
                     <a href="/doctor/dashboard"><i data-lucide="layout-dashboard"></i> <span>Dashboard</span></a>
                 </li>
-                <!-- EHR Records (Doctor) -->
+                
                 <li class="@(Context.Request.Path.Value?.Contains("/doctor/ehr") == true ? "active" : "")">
                     <a href="/doctor/ehr"><i data-lucide="folder-heart"></i> <span>EHR Records</span></a>
                 </li>
-                <!-- NEW: Order Lab Test (Doctor) -->
+                
                 <li class="@(Context.Request.Path.Value?.Contains("/doctor/order-lab-test") == true ? "active" : "")">
                     <a href="/doctor/order-lab-test"><i data-lucide="flask-conical"></i> <span>Order Lab Test</span></a>
                 </li>
-                <!-- Treatment (Doctor) -->
+                
                 <li class="@(Context.Request.Path.Value?.Contains("/doctor/treatment") == true ? "active" : "")">
                     <a href="/doctor/treatment"><i data-lucide="stethoscope"></i> <span>Treatment</span></a>
                 </li>
@@ -90,7 +89,7 @@
                 <li class="@(Context.Request.Path.Value?.Contains("/lab/dashboard") == true ? "active" : "")">
                     <a href="/lab/dashboard"><i data-lucide="layout-dashboard"></i> <span>Dashboard</span></a>
                 </li>
-                <!-- Lab Order (Lab Test) -->
+                
                 <li class="@(Context.Request.Path.Value?.Contains("/lab/orders") == true ? "active" : "")">
                     <a href="/lab/orders"><i data-lucide="test-tube-2"></i> <span>Lab Orders</span></a>
                 </li>
@@ -100,7 +99,7 @@
                 <li class="@(Context.Request.Path.Value?.Contains("/pharmacist/dashboard") == true ? "active" : "")">
                     <a href="/pharmacist/dashboard"><i data-lucide="layout-dashboard"></i> <span>Dashboard</span></a>
                 </li>
-                <!-- Pharmacy (Pharmacist) -->
+                
                 <li class="@(Context.Request.Path.Value?.Contains("/pharmacist/dispensing") == true ? "active" : "")">
                     <a href="/pharmacist/dispensing"><i data-lucide="pill"></i> <span>Pharmacy</span></a>
                 </li>
@@ -110,13 +109,12 @@
                 <li class="@(Context.Request.Path.Value?.Contains("/billing/dashboard") == true ? "active" : "")">
                     <a href="/billing/dashboard"><i data-lucide="layout-dashboard"></i> <span>Dashboard</span></a>
                 </li>
-                <!-- Billing & Discharge (Billing Discharge only) -->
+                
                 <li class="@(Context.Request.Path.Value?.Contains("/billing/payments") == true ? "active" : "")">
                     <a href="/billing/payments"><i data-lucide="credit-card"></i> <span>Billing & Discharge</span></a>
                 </li>
             }
 
-            <!-- Conditionally render My Profile for Doctor or Receptionist role -->
             @if (User.IsInRole("doctor"))
             {
                 <li class="@(Context.Request.Path.Value?.Contains("/doctor/profile") == true ? "active" : "")">
@@ -132,7 +130,6 @@
         </ul>
     </nav>
 
-    <!-- Sidebar Footer -->
     <div class="sidebar-footer">
         <a href="/auth/logout" class="logout-btn">
             <i data-lucide="log-out"></i>

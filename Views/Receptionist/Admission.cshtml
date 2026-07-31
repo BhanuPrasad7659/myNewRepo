@@ -18,9 +18,9 @@
     </div>
 
     <div class="admission-grid">
-        <!-- LEFT SIDE: FORMS (Register & Admit) -->
+        
         <div class="forms-column">
-            <!-- 1. Patient Registration Form -->
+            
             <div class="form-card">
                 <div class="card-header">
                     <i data-lucide="user-plus" class="card-icon text-primary"></i>
@@ -37,7 +37,7 @@
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="Age">Age (Years)</label>
-                                <!-- NEW: min="1" and oninput script to absolutely prevent 0 from being typed -->
+                                
                                 <input asp-for="Age" type="number" min="1" max="130" placeholder="Age" required oninput="if(this.value !== '' && this.value < 1) this.value = '';" />
                                 <span asp-validation-for="Age" class="text-danger" style="font-size: 12px; display: block; margin-top: 4px;"></span>
                             </div>
@@ -73,7 +73,6 @@
                 </form>
             </div>
 
-            <!-- 2. Patient Admission Form -->
             <div class="form-card">
                 <div class="card-header">
                     <i data-lucide="bed-double" class="card-icon text-warning"></i>
@@ -136,7 +135,6 @@
             </div>
         </div>
 
-        <!-- RIGHT SIDE: PATIENT DIRECTORY -->
         <div class="directory-column">
             <div class="table-card">
                 <div class="card-header">
@@ -230,7 +228,6 @@
     </div>
 </div>
 
-<!-- EDIT PATIENT MODAL DIALOG -->
 <div class="modal" id="editModal">
     <div class="modal-overlay" onclick="closeEditModal()"></div>
     <div class="modal-card">
@@ -250,7 +247,7 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label for="editAge">Age</label>
-                        <!-- NEW: Enforce min="1" on edit modal as well -->
+                        
                         <input type="number" name="Age" id="editAge" min="1" max="130" required oninput="if(this.value !== '' && this.value < 1) this.value = '';" />
                     </div>
                     <div class="form-group">
@@ -279,7 +276,6 @@
     </div>
 </div>
 
-<!-- PRINT PATIENT CARD MODAL -->
 <div class="modal" id="printCardModal">
     <div class="modal-overlay" onclick="closePrintCardModal()"></div>
     <div class="modal-card" style="max-width: 480px;">
@@ -347,7 +343,6 @@
 @section Scripts {
     <script>
         document.addEventListener("DOMContentLoaded", function() {
-            // --- 1. BED ALLOCATION DICTIONARY ---
             const bedsByWard = {
                 "General Ward": ["G-01", "G-02", "G-03", "G-04", "G-05", "G-06", "G-07", "G-08", "G-09", "G-10", "G-11", "G-12", "G-13", "G-14", "G-15"],
                 "ICU": ["ICU-01", "ICU-02", "ICU-03", "ICU-04", "ICU-05", "ICU-06", "ICU-07", "ICU-08"],
@@ -364,7 +359,7 @@
                 if (!wardSelect || !bedSelect) return;
 
                 const selectedWard = wardSelect.value;
-                bedSelect.innerHTML = ""; // Reset dropdown
+                bedSelect.innerHTML = ""; 
 
                 if (!selectedWard || !bedsByWard[selectedWard]) {
                     const opt = document.createElement("option");
@@ -394,15 +389,12 @@
                 });
             }
 
-            // Bind change listener programmatically
             if (wardSelect) {
                 wardSelect.addEventListener("change", updateBedOptions);
             }
 
-            // Run initial population if Ward was pre-filled
             updateBedOptions();
 
-            // --- 2. MODAL & PRINT FUNCTIONS ---
             window.openEditForm = function(id, name, age, gender, contact, address, status) {
                 document.getElementById('editPatientId').value = id;
                 document.getElementById('editName').value = name;
@@ -459,7 +451,6 @@
                 }, 250);
             };
 
-            // --- 3. SEARCH FILTER HIGHLIGHT LOGIC ---
             const urlParams = new URLSearchParams(window.location.search);
             const searchVal = urlParams.get('search');
             if (searchVal) {
@@ -480,7 +471,6 @@
                 });
             }
 
-            // --- AJAX Integration ---
             const registerForm = document.getElementById("registerPatientForm");
             if (registerForm) {
                 registerForm.addEventListener("submit", function (e) {

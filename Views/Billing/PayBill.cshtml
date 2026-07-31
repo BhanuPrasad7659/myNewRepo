@@ -8,7 +8,7 @@
 }
 
 <div class="paybill-container">
-    <!-- Header & Navigation Bar -->
+    
     <div class="paybill-top-bar">
         <div class="paybill-title-wrap">
             <h2><i data-lucide="credit-card" class="text-primary"></i> Pay the Bill</h2>
@@ -19,11 +19,10 @@
         </a>
     </div>
 
-    <!-- Hidden calculation helper -->
     <input type="hidden" id="totalPayableAmount" value="@Model.TotalAmount" />
 
     <div class="paybill-grid">
-        <!-- LEFT PANEL: INVOICE & PATIENT SUMMARY SHEET -->
+        
         <div class="bill-summary-card">
             <div class="bill-summary-header">
                 <div class="hospital-badge">
@@ -89,14 +88,12 @@
             </div>
         </div>
 
-        <!-- RIGHT PANEL: PAYMENT METHOD CHECKOUT CARD -->
         <div class="checkout-card">
             <div class="checkout-header">
                 <h3><i data-lucide="shield-check" class="text-success"></i> Select Payment Method</h3>
                 <p>Choose UPI, Cash, or Credit/Debit Card to process payment instantly.</p>
             </div>
 
-            <!-- Tabs Header -->
             <div class="method-tabs">
                 <button type="button" class="tab-btn active" data-mode="UPI">
                     <i data-lucide="qr-code"></i> UPI Payment
@@ -114,9 +111,8 @@
                     <input type="hidden" name="billingRecordId" value="@Model.BillingRecordId" />
                     <input type="hidden" name="paymentMode" id="paymentModeInput" value="UPI" />
 
-                    <!-- PANEL 1: UPI PAYMENT METHOD -->
                     <div class="method-panel active" id="upi-panel">
-                        <!-- Dropdown Box to Select UPI Provider -->
+                        
                         <div class="upi-app-selector-box">
                             <label for="upiAppSelect"><i data-lucide="smartphone"></i> Select UPI Application / Provider:</label>
                             <select name="upiApp" id="upiAppSelect" class="upi-dropdown">
@@ -127,7 +123,6 @@
                                 <option value="Slice">Slice UPI</option>
                             </select>
 
-                            <!-- Visual Logo Cards Grid -->
                             <div class="upi-logo-grid">
                                 <div class="upi-logo-card selected" data-app="PhonePe">
                                     <svg viewBox="0 0 100 100" width="30" height="30">
@@ -170,7 +165,6 @@
                             </div>
                         </div>
 
-                        <!-- UPI Segment Toggle: Scan QR vs Enter UPI ID -->
                         <div class="upi-mode-toggle">
                             <div class="mode-option active" data-target="qr">
                                 <i data-lucide="qr-code"></i> Scan QR Code
@@ -180,13 +174,12 @@
                             </div>
                         </div>
 
-                        <!-- QR Code Display Box -->
                         <div id="upi-qr-section" class="qr-display-box">
                             <div class="qr-code-wrapper">
-                                <!-- Realistic Simulated Dynamic QR Code SVG -->
+                                
                                 <svg viewBox="0 0 200 200">
                                     <rect width="200" height="200" fill="#ffffff" />
-                                    <!-- Corner Position Squares -->
+                                    
                                     <rect x="10" y="10" width="50" height="50" fill="#0f172a" />
                                     <rect x="20" y="20" width="30" height="30" fill="#ffffff" />
                                     <rect x="25" y="25" width="20" height="20" fill="#0f172a" />
@@ -199,7 +192,6 @@
                                     <rect x="20" y="150" width="30" height="30" fill="#ffffff" />
                                     <rect x="25" y="155" width="20" height="20" fill="#0f172a" />
 
-                                    <!-- QR Data Dots Pattern -->
                                     <rect x="70" y="15" width="12" height="12" fill="#0284c7" />
                                     <rect x="90" y="15" width="12" height="12" fill="#0f172a" />
                                     <rect x="115" y="15" width="12" height="12" fill="#0284c7" />
@@ -241,7 +233,6 @@
                             </div>
                         </div>
 
-                        <!-- UPI VPA ID Input Section -->
                         <div id="upi-vpa-section" class="vpa-input-group" style="display: none;">
                             <label for="upiIdInput">Enter Virtual Payment Address (UPI ID):</label>
                             <div class="vpa-field-row">
@@ -254,7 +245,6 @@
                         </div>
                     </div>
 
-                    <!-- PANEL 2: CASH PAYMENT METHOD -->
                     <div class="method-panel" id="cash-panel">
                         <div class="cash-calculator-box">
                             <div class="form-group-cash">
@@ -265,7 +255,6 @@
                                 </div>
                             </div>
 
-                            <!-- Quick Cash Add Pills -->
                             <div class="quick-cash-pills">
                                 <span class="cash-pill" data-mode="exact">Exact Amount</span>
                                 <span class="cash-pill" data-add="500">+ ₹500</span>
@@ -274,7 +263,6 @@
                                 <span class="cash-pill" data-add="5000">+ ₹5,000</span>
                             </div>
 
-                            <!-- Live Change Calculator Banner -->
                             <div class="change-display-banner" id="changeBanner">
                                 <span class="change-label">CHANGE TO RETURN TO PATIENT</span>
                                 <span class="change-amount" id="changeAmountDisplay">₹ 0.00</span>
@@ -282,7 +270,6 @@
                         </div>
                     </div>
 
-                    <!-- PANEL 3: CREDIT / DEBIT CARD METHOD -->
                     <div class="method-panel" id="card-panel">
                         <div class="card-brand-bar">
                             <span>Supported Payment Networks:</span>
@@ -320,7 +307,6 @@
                         </div>
                     </div>
 
-                    <!-- SUBMIT BUTTON -->
                     <button type="submit" class="btn-pay-now">
                         <i data-lucide="lock"></i> Pay the Bill & Settle (₹@Model.TotalAmount.ToString("N2"))
                     </button>
@@ -330,7 +316,6 @@
     </div>
 </div>
 
-<!-- REAL-TIME PAYMENT PROCESSING GATEWAY MODAL OVERLAY -->
 <div class="payment-processing-modal-overlay" id="paymentModalOverlay">
     <div class="modal-content-box">
         <div class="spinner-ring"></div>

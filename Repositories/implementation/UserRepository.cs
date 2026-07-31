@@ -15,17 +15,17 @@ namespace CogMediHospitalManagementSystem.Repositories.implementation
 
         public User? ValidateUser(string username, string password, string role)
         {
-            if (string.IsNullOrWhiteSpace(username))
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
             {
-                username = role;
+                return null;
             }
 
-            // FIXED: Using .ToLower() == .ToLower() for EF Core translation
             var user = Get(u => u.Username.ToLower() == username.ToLower() && u.Role.ToLower() == role.ToLower());
+
             if (user == null)
             {
                 string defaultName = username;
-                // In-memory C# comparisons are fine here
+
                 if (username.Equals("admin", StringComparison.OrdinalIgnoreCase)) defaultName = "System Administrator";
                 else if (username.Equals("receptionist", StringComparison.OrdinalIgnoreCase)) defaultName = "Receptionist Staff";
                 else if (username.Equals("doctor", StringComparison.OrdinalIgnoreCase) || username.StartsWith("doctor", StringComparison.OrdinalIgnoreCase)) defaultName = "Dr. Ramesh";
@@ -41,7 +41,8 @@ namespace CogMediHospitalManagementSystem.Repositories.implementation
             {
                 if (user.Password != password)
                 {
-                    return null;
+                    return null; 
+
                 }
             }
             return user;
@@ -49,19 +50,16 @@ namespace CogMediHospitalManagementSystem.Repositories.implementation
 
         public List<User> GetDoctors()
         {
-            // FIXED
             return Find(u => u.Role.ToLower() == "doctor").ToList();
         }
 
         public User? GetDoctorById(int doctorId)
         {
-            // FIXED
             return Get(u => u.Id == doctorId && u.Role.ToLower() == "doctor");
         }
 
         public void AssignStaff(string fullName, string username, string role, string password)
         {
-            // FIXED
             var existing = Get(u => u.Username.ToLower() == username.ToLower());
             if (existing != null)
             {
@@ -93,7 +91,6 @@ namespace CogMediHospitalManagementSystem.Repositories.implementation
 
         public void UpdateDoctorProfile(string username, string specialty, string biography, string contactNumber, string email)
         {
-            // FIXED
             var doc = Get(u => u.Username.ToLower() == username.ToLower() && u.Role.ToLower() == "doctor");
             if (doc != null)
             {
@@ -108,7 +105,6 @@ namespace CogMediHospitalManagementSystem.Repositories.implementation
 
         public void UpdateUserProfile(string username, string fullName, string contactNumber, string email)
         {
-            // FIXED
             var user = Get(u => u.Username.ToLower() == username.ToLower());
             if (user != null)
             {

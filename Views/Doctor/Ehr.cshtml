@@ -16,7 +16,6 @@
         <p>Document patient diagnoses, medical symptoms, and clinical findings.</p>
     </div>
 
-    <!-- Patient Filter Bar -->
     <div class="filter-bar-card">
         <form method="get" action="/doctor/ehr" class="filter-form">
             <div class="filter-row">
@@ -35,7 +34,7 @@
     </div>
 
     <div class="ehr-grid">
-        <!-- LEFT PANEL: EHR CREATOR FORM -->
+        
         <div class="form-panel">
             <div class="form-card">
                 <div class="card-header">
@@ -46,7 +45,7 @@
                 </div>
                 <form asp-action="AddEhr" asp-controller="Doctor" method="post">
                     <div class="form-body">
-                        <!-- Patient ID (Hidden or Dropdown depending on selection) -->
+                        
                         @if (selectedPatient != null)
                         {
                             <div class="selected-patient-box">
@@ -91,7 +90,6 @@
             </div>
         </div>
 
-        <!-- RIGHT PANEL: EHR HISTORY TIMELINE -->
         <div class="history-panel">
             <div class="timeline-card">
                 <div class="card-header">
@@ -155,44 +153,4 @@
     </div>
 </div>
 
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    const form = document.querySelector(".form-card form");
-    if (form) {
-        form.addEventListener("submit", function (e) {
-            e.preventDefault();
 
-            const patientIdInput = form.querySelector("[name='PatientId']");
-            const diagnosisInput = form.querySelector("[name='Diagnosis']");
-            const notesInput = form.querySelector("[name='DoctorNotes']");
-
-            const payload = {
-                patientId: parseInt(patientIdInput ? patientIdInput.value : "0"),
-                diagnosis: diagnosisInput ? diagnosisInput.value : "",
-                doctorNotes: notesInput ? notesInput.value : ""
-            };
-
-            fetch("/api/doctor/ehr", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(payload)
-            })
-            .then(res => {
-                if (!res.ok) {
-                    throw new Error("Failed to save EHR record.");
-                }
-                return res.json();
-            })
-            .then(data => {
-                alert("EHR successfully saved via Doctor API! Directing to Lab Orders...");
-                window.location.href = "/doctor/order-lab-test?patientId=" + payload.patientId;
-            })
-            .catch(err => {
-                alert(err.message);
-            });
-        });
-    }
-});
-</script>

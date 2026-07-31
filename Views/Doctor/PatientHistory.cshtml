@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewData["Title"] = "Patient Clinical History & Diagnostic Logs";
     var patient = ViewBag.Patient as CogMediHospitalManagementSystem.Models.Patient;
     var treatments = ViewBag.Treatments as List<CogMediHospitalManagementSystem.Models.TreatmentPlan> ?? new List<CogMediHospitalManagementSystem.Models.TreatmentPlan>();
@@ -21,7 +21,6 @@
 
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
 
-        <!-- LEFT COLUMN: TREATMENT LOGS -->
         <div style="background: #fff; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
             <h3 style="border-bottom: 2px solid #2563eb; padding-bottom: 8px; margin-top: 0;">
                 <i data-lucide="stethoscope"></i> Treatment & Care Logs
@@ -55,7 +54,6 @@
             }
         </div>
 
-        <!-- RIGHT COLUMN: LAB RESULTS -->
         <div style="background: #fff; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
             <h3 style="border-bottom: 2px solid #059669; padding-bottom: 8px; margin-top: 0;">
                 <i data-lucide="flask-conical"></i> Diagnostic Lab Findings

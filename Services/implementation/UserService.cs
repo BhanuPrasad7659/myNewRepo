@@ -68,6 +68,7 @@ namespace CogMediHospitalManagementSystem.Services.implementation
             var doctorName = doctor?.FullName ?? "Unknown Doctor";
 
             _patientRepository.AssignDoctorToPatient(patientId, doctorId, doctorName);
+
             _admissionRepository.AssignDoctorToAdmission(patientId, doctorId, doctorName);
         }
     }

@@ -16,7 +16,6 @@ namespace CogMediHospitalManagementSystem.Controllers
         [Route("settings/save-hospital")]
         public IActionResult SaveHospital(string hospitalName, string tagline, string contact, string email, string address)
         {
-            // Simple temp success indicator
             TempData["SuccessMessage"] = "Hospital settings updated successfully (in-memory demo)!";
             return RedirectToAction("Index");
         }

@@ -16,7 +16,6 @@
         <p>Generate clinical statements, process card/cash payments, and clear patients for discharge.</p>
     </div>
 
-    <!-- Active Patient Selector Bar -->
     <div class="filter-bar-card">
         <form method="get" action="/billing/payments" class="filter-form">
             <div class="filter-row">
@@ -35,12 +34,12 @@
     </div>
 
     <div class="payments-grid">
-        <!-- LEFT PANEL: BILLING & UNIFIED DISCHARGE AREA -->
+        
         <div class="statement-panel">
             @if (selectedPatient != null && Model != null)
             {
                 <div class="statement-card">
-                    <!-- Invoice Sheet Header -->
+                    
                     <div class="statement-header">
                         <div class="invoice-brand">
                             <i data-lucide="activity"></i>
@@ -84,7 +83,6 @@
                         </div>
                     </div>
 
-                    <!-- CONDITIONAL: NO BILL GENERATED YET -->
                     @if (Model.Status == "NONE")
                     {
                         <div class="bill-generator-section">
@@ -122,7 +120,7 @@
                     }
                     else
                     {
-                        <!-- BILL DISPLAY SHEET -->
+                        
                         <div class="bill-invoice-sheet">
                             <div class="section-title">
                                 <i data-lucide="receipt"></i>
@@ -152,7 +150,6 @@
                                 </li>
                             </ul>
 
-                            <!-- ACTION FOR PENDING BILLS: NAVIGATE TO DEDICATED PAY THE BILL PAGE -->
                             @if (Model.Status == "PENDING")
                             {
                                 <div class="payment-actions">
@@ -161,8 +158,7 @@
                                     </a>
                                 </div>
                             }
-                            
-                            <!-- ACTION FOR PAID BILLS: THE UNIFIED DISCHARGE BUTTON -->
+
                             @if (Model.Status == "PAID")
                             {
                                 <div class="divider"></div>
@@ -181,7 +177,7 @@
 
                                     @if (!Model.IsDischarged && selectedPatient.Status == "ADMITTED")
                                     {
-                                        <!-- DISCHARGE FORM - RENDERS IMMEDIATELY UNDER PAID BILL -->
+                                        
                                         <p class="rbac-notice">The bill is settled in full. Clear the patient for discharge below.</p>
                                         
                                         <form asp-action="DischargePatient" asp-controller="Billing" method="post" id="dischargePatientForm">
@@ -199,7 +195,7 @@
                                     }
                                     else
                                     {
-                                        <!-- DISCHARGED STATE CONFIRMATION -->
+                                        
                                         <div class="discharge-cleared-box">
                                             <div class="d-icon"><i data-lucide="check-circle-2"></i></div>
                                             <div class="d-info">
@@ -232,7 +228,6 @@
             }
         </div>
 
-        <!-- RIGHT PANEL: PATIENTS FINANCIAL DIRECTORY -->
         <div class="directory-panel">
             <div class="table-card">
                 <div class="card-header">
@@ -290,81 +285,3 @@
         </div>
     </div>
 </div>
-
-@section Scripts {
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            const generateBillForm = document.getElementById("generateBillForm");
-            if (generateBillForm) {
-                generateBillForm.addEventListener("submit", function (e) {
-                    e.preventDefault();
-
-                    const patientIdInput = generateBillForm.querySelector("[name='patientId']");
-                    const feeInput = generateBillForm.querySelector("[name='consultationFee']");
-                    const labInput = generateBillForm.querySelector("[name='labCharges']");
-                    const medInput = generateBillForm.querySelector("[name='medicineCharges']");
-                    const roomInput = generateBillForm.querySelector("[name='roomCharges']");
-
-                    const payload = {
-                        patientId: parseInt(patientIdInput ? patientIdInput.value : "0"),
-                        consultationFee: parseFloat(feeInput ? feeInput.value : "0"),
-                        labCharges: parseFloat(labInput ? labInput.value : "0"),
-                        medicineCharges: parseFloat(medInput ? medInput.value : "0"),
-                        roomCharges: parseFloat(roomInput ? roomInput.value : "0")
-                    };
-
-                    fetch("/api/billing", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify(payload)
-                    })
-                    .then(res => {
-                        if (!res.ok) {
-                            return res.text().then(text => { throw new Error(text || "Failed to generate bill."); });
-                        }
-                        return res.json();
-                    })
-                    .then(data => {
-                        alert("Invoice statement compiled successfully via Billing API!");
-                        window.location.reload();
-                    })
-                    .catch(err => {
-                        alert(err.message);
-                    });
-                });
-            }
-
-            const dischargeForm = document.getElementById("dischargePatientForm");
-            if (dischargeForm) {
-                dischargeForm.addEventListener("submit", function (e) {
-                    e.preventDefault();
-
-                    const patientIdInput = dischargeForm.querySelector("[name='patientId']");
-                    const remarksInput = dischargeForm.querySelector("[name='remarks']");
-
-                    const patientId = parseInt(patientIdInput ? patientIdInput.value : "0");
-                    const remarks = remarksInput ? remarksInput.value : "";
-
-                    fetch("/api/billing/discharge/" + patientId + "?remarks=" + encodeURIComponent(remarks), {
-                        method: "PUT"
-                    })
-                    .then(res => {
-                        if (!res.ok) {
-                            return res.text().then(text => { throw new Error(text || "Failed to discharge patient."); });
-                        }
-                        return res.json();
-                    })
-                    .then(data => {
-                        alert("Patient successfully cleared and discharged via Billing API!");
-                        window.location.reload();
-                    })
-                    .catch(err => {
-                        alert(err.message);
-                    });
-                });
-            }
-        });
-    </script>
-}

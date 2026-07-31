@@ -2,11 +2,13 @@ using Microsoft.AspNetCore.Mvc;
 using CogMediHospitalManagementSystem.Services.Interfaces;
 using CogMediHospitalManagementSystem.Models;
 using System.Linq;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CogMediHospitalManagementSystem.Controllers.Api
 {
     [ApiController]
     [Route("api/lab")]
+    [Authorize(Roles = "admin,laboratory,doctor")]
     public class LabApiController : ControllerBase
     {
         private readonly IOrderTestLabService _orderTestLabService;
@@ -18,7 +20,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             _patientService = patientService;
         }
 
-        // GET: api/lab/orders
         [HttpGet("orders")]
         public IActionResult GetLabOrders()
         {
@@ -26,7 +27,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(orders);
         }
 
-        // GET: api/lab/orders/{id}
         [HttpGet("orders/{id:int}")]
         public IActionResult GetLabOrder(int id)
         {
@@ -35,7 +35,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(order);
         }
 
-        // GET: api/lab/orders/patient/{patientId}
         [HttpGet("orders/patient/{patientId:int}")]
         public IActionResult GetLabOrdersForPatient(int patientId)
         {
@@ -43,7 +42,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(orders);
         }
 
-        // POST: api/lab/orders
         [HttpPost("orders")]
         public IActionResult CreateLabOrder([FromBody] OrderTestLab order)
         {
@@ -59,7 +57,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return CreatedAtAction(nameof(GetLabOrder), new { id = created.LabOrderId }, created);
         }
 
-        // PUT: api/lab/orders/{id}
         [HttpPut("orders/{id:int}")]
         public IActionResult UpdateLabOrder(int id, [FromBody] OrderTestLab updateDetails)
         {
@@ -71,7 +68,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(updated);
         }
 
-        // DELETE: api/lab/orders/{id}
         [HttpDelete("orders/{id:int}")]
         public IActionResult DeleteLabOrder(int id)
         {

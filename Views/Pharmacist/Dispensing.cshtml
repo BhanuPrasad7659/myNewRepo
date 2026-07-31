@@ -16,7 +16,7 @@
     </div>
 
     <div class="dispensing-grid">
-        <!-- LEFT PANEL: DISPENSING QUEUE -->
+        
         <div class="queue-panel">
             <div class="table-card">
                 <div class="card-header">
@@ -75,7 +75,8 @@
                                             <td class="text-right">
                                                 @if (record.Status == "PENDING")
                                                 {
-                                                    <form class="dispense-form" data-record-id="@record.PharmacyRecordId" style="display: inline;">
+                                                    <form asp-action="Dispense" asp-controller="Pharmacist" method="post" style="display: inline;">
+                                                        <input type="hidden" name="recordId" value="@record.PharmacyRecordId" />
                                                         <button type="submit" class="btn btn-primary btn-xs">
                                                             <i data-lucide="check" class="icon-tiny"></i> Dispense Now
                                                         </button>
@@ -104,7 +105,6 @@
             </div>
         </div>
 
-        <!-- RIGHT PANEL: MEDICINE STOCK -->
         <div class="stock-panel">
             <div class="stock-card">
                 <div class="card-header">
@@ -112,7 +112,7 @@
                     <h4>Medicine Stock Inventory</h4>
                 </div>
                 <div class="card-body">
-                    <!-- Refill / Add New Medicine Form -->
+                    
                     <form asp-action="UpdateStock" asp-controller="Pharmacist" method="post" id="refillMedicineForm" style="margin-bottom: 20px; padding: 14px; background: #f8fafc; border: 1px dashed var(--border); border-radius: var(--radius-md);">
                         <h5 style="margin-top: 0; margin-bottom: 10px; font-size: 13px; font-weight: 700; color: var(--secondary); display: flex; align-items: center; gap: 6px;">
                             <i data-lucide="plus-circle" class="icon-tiny text-primary"></i> Refill / Add Medicine
@@ -143,10 +143,14 @@
                                             <strong style="font-size: 14px; color: var(--text-main);">@kvp.Value</strong> 
                                             <span style="font-size: 11.5px; color: var(--text-muted); margin-right: 4px;">units</span>
                                             <div style="display: inline-flex; gap: 3px;">
-                                                <form class="adjust-stock-form" data-med-name="@kvp.Key" data-amount="-10" style="display: inline;">
+                                                <form asp-action="UpdateStock" asp-controller="Pharmacist" method="post" style="display: inline;">
+                                                    <input type="hidden" name="medicineName" value="@kvp.Key" />
+                                                    <input type="hidden" name="amount" value="-10" />
                                                     <button type="submit" class="btn btn-outline btn-xs" style="padding: 2px 8px; font-weight: bold; border-color: #cbd5e1; font-size: 13px;" title="Deduct 10 units">-</button>
                                                 </form>
-                                                <form class="adjust-stock-form" data-med-name="@kvp.Key" data-amount="10" style="display: inline;">
+                                                <form asp-action="UpdateStock" asp-controller="Pharmacist" method="post" style="display: inline;">
+                                                    <input type="hidden" name="medicineName" value="@kvp.Key" />
+                                                    <input type="hidden" name="amount" value="10" />
                                                     <button type="submit" class="btn btn-primary btn-xs" style="padding: 2px 8px; font-weight: bold; font-size: 13px;" title="Add 10 units">+</button>
                                                 </form>
                                             </div>
@@ -172,104 +176,4 @@
     </div>
 </div>
 
-@section Scripts {
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            const dispenseForms = document.querySelectorAll(".dispense-form");
-            dispenseForms.forEach(form => {
-                form.addEventListener("submit", function (e) {
-                    e.preventDefault();
-                    const recordId = form.getAttribute("data-record-id");
 
-                    fetch("/api/pharmacist/dispense/" + recordId, {
-                        method: "PUT"
-                    })
-                    .then(res => {
-                        if (!res.ok) {
-                            return res.text().then(text => { throw new Error(text || "Failed to dispense medicine."); });
-                        }
-                        return res.json();
-                    })
-                    .then(data => {
-                        alert("Medicine successfully dispensed via Pharmacist API!");
-                        window.location.reload();
-                    })
-                    .catch(err => {
-                        alert(err.message);
-                    });
-                });
-            });
-
-            const refillForm = document.getElementById("refillMedicineForm");
-            if (refillForm) {
-                refillForm.addEventListener("submit", function (e) {
-                    e.preventDefault();
-
-                    const medNameInput = refillForm.querySelector("[name='medicineName']");
-                    const amountInput = refillForm.querySelector("[name='amount']");
-
-                    const payload = {
-                        medicineName: medNameInput ? medNameInput.value : "",
-                        amount: parseInt(amountInput ? amountInput.value : "0")
-                    };
-
-                    fetch("/api/pharmacist/stock", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify(payload)
-                    })
-                    .then(res => {
-                        if (!res.ok) {
-                            return res.text().then(text => { throw new Error(text || "Failed to update stock."); });
-                        }
-                        return res.json();
-                    })
-                    .then(data => {
-                        alert("Medicine stock successfully added via Pharmacist API!");
-                        window.location.reload();
-                    })
-                    .catch(err => {
-                        alert(err.message);
-                    });
-                });
-            }
-
-            const adjustForms = document.querySelectorAll(".adjust-stock-form");
-            adjustForms.forEach(form => {
-                form.addEventListener("submit", function (e) {
-                    e.preventDefault();
-                    const medName = form.getAttribute("data-med-name");
-                    const amount = parseInt(form.getAttribute("data-amount"));
-
-                    const payload = {
-                        medicineName: medName,
-                        amount: amount
-                    };
-
-                    fetch("/api/pharmacist/stock", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify(payload)
-                    })
-                    .then(res => {
-                        if (!res.ok) {
-                            return res.text().then(text => { throw new Error(text || "Failed to adjust stock."); });
-                        }
-                        return res.json();
-                    })
-                    .then(data => {
-                        alert("Stock adjusted successfully via Pharmacist API!");
-                        window.location.reload();
-                    })
-                    .catch(err => {
-                        alert(err.message);
-                    });
-                });
-            });
-        });
-    </script>
-}

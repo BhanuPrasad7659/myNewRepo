@@ -12,7 +12,6 @@
     <div class="login-bg-overlay"></div>
     <div class="login-card-container">
         <div class="login-card">
-            <!-- Card Header -->
             <div class="login-card-header">
                 <a href="/" style="text-decoration: none; color: white; display: flex; flex-direction: column; align-items: center;">
                     <div class="logo-circle">
@@ -25,26 +24,35 @@
                 </a>
             </div>
 
-            <!-- Form Body -->
             <div class="login-card-body">
                 <form asp-action="PharmacistLogin" asp-controller="Auth" method="post" id="loginForm" autocomplete="off">
                     <div asp-validation-summary="ModelOnly" class="text-danger-summary"></div>
 
                     <input type="hidden" asp-for="Role" value="pharmiacist" />
 
-                    <!-- Username (Pre-filled with dummy data) -->
                     <div class="form-group">
-                        <label asp-for="Username"><i data-lucide="user" class="input-icon"></i> Username</label>
-                        <input asp-for="Username" type="text" value="pharmiacist" placeholder="Enter pharmacist username" autocomplete="off" id="usernameInput" />
+                        <label asp-for="Username"><i data-lucide="user-check" class="input-icon"></i> Select Pharmacist</label>
+                        <select asp-for="Username" id="usernameInput" required style="width: 100%; padding: 11px 14px; border-radius: var(--radius-md); border: 1.5px solid var(--border); background-color: var(--surface); color: var(--text-main); font-size: 14px; font-weight: 600; font-family: inherit; outline: none; cursor: pointer; transition: var(--transition-smooth);">
+                            <option value="" disabled selected hidden>-- Select Pharmacist --</option>
+                            @if (ViewBag.Pharmacists is List<User> pharmList && pharmList.Count > 0)
+                            {
+                                @foreach (var p in pharmList)
+                                {
+                                    <option value="@p.Username">@p.Username</option>
+                                }
+                            }
+                            else
+                            {
+                                <option value="pharmacist">pharmacist</option>
+                            }
+                        </select>
                     </div>
 
-                    <!-- Password (Pre-filled with dummy data) -->
                     <div class="form-group" style="margin-top: 15px;">
                         <label asp-for="Password"><i data-lucide="lock" class="input-icon"></i> Password</label>
-                        <input asp-for="Password" type="password" value="password" placeholder="Enter password (any data accepted)" autocomplete="new-password" id="passwordInput" />
+                        <input asp-for="Password" type="password" placeholder="Enter password" autocomplete="new-password" id="passwordInput" required />
                     </div>
 
-                    <!-- Remember Me -->
                     <div class="form-row" style="margin-bottom: 20px;">
                         <div class="checkbox-group">
                             <input asp-for="RememberMe" type="checkbox" id="rememberMe" />
@@ -52,7 +60,6 @@
                         </div>
                     </div>
 
-                    <!-- Submit Action -->
                     <div class="form-actions">
                         <button type="submit" class="btn btn-primary btn-block">
                             Secure Login <i data-lucide="shield-check"></i>
@@ -61,7 +68,6 @@
                 </form>
             </div>
 
-            <!-- Card Footer -->
             <div class="login-card-footer">
                 <a href="/Home/Roles"><i data-lucide="chevron-left" class="icon-sm"></i> Back to Portals</a>
                 <span>Secure SSL 256-Bit</span>
@@ -69,39 +75,3 @@
         </div>
     </div>
 </div>
-
-@section Scripts {
-    <script>
-        document.getElementById('loginForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const usernameInput = document.getElementById('usernameInput');
-            const passwordInput = document.getElementById('passwordInput');
-            
-            const payload = {
-                username: usernameInput ? usernameInput.value : "",
-                password: passwordInput ? passwordInput.value : ""
-            };
-
-            fetch('/api/auth/login', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(payload)
-            })
-            .then(res => {
-                if (!res.ok) {
-                    return res.text().then(text => { throw new Error(text || "Login failed."); });
-                }
-                return res.json();
-            })
-            .then(data => {
-                alert("Login successful via Pharmacist API!");
-                window.location.href = "/pharmacist/dashboard";
-            })
-            .catch(err => {
-                alert(err.message);
-            });
-        });
-    </script>
-}

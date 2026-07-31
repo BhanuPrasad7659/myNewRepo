@@ -39,7 +39,6 @@ namespace CogMediHospitalManagementSystem.Repositories.implementation
                 record.PharmacistName = pharmacistName;
                 Update(record);
 
-                // FIXED: Replaced StringComparison.OrdinalIgnoreCase with .ToLower() == .ToLower()
                 var stock = _context.MedicineStocks.FirstOrDefault(m => m.MedicineName.ToLower() == record.MedicineName.ToLower());
                 if (stock != null)
                 {

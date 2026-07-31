@@ -1,31 +1,32 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using CogMediHospitalManagementSystem.Services.Interfaces;
 using CogMediHospitalManagementSystem.ViewModels;
+using CogMediHospitalManagementSystem.Models;
+using CogMediHospitalManagementSystem.DTOs;
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using System.Net.Http;
+using System.Threading.Tasks;
 
 namespace CogMediHospitalManagementSystem.Controllers
 {
     [Authorize(Roles = "admin,pharmacist,pharmiacist")]
-    public class PharmacistController : Controller
+    public class PharmacistController : BaseController
     {
-                private readonly IPatientService _patientService;
-        private readonly IPharmacyService _pharmacyService;
-        private readonly IMedicineStockService _medicineStockService;
-
-        public PharmacistController(IPatientService patientService, IPharmacyService pharmacyService, IMedicineStockService medicineStockService)
+        public PharmacistController()
         {
-            _patientService = patientService;
-            _pharmacyService = pharmacyService;
-            _medicineStockService = medicineStockService;
         }
 
         [Route("pharmacist/dashboard")]
-        public IActionResult Dashboard()
+        public async Task<IActionResult> Dashboard()
         {
-            var records = _pharmacyService.GetPharmacyRecords();
+            var records = await GetAsync<List<PharmacyRecord>>("api/pharmacist/records") ?? new List<PharmacyRecord>();
+            var stock = await GetAsync<Dictionary<string, int>>("api/pharmacist/stock") ?? new Dictionary<string, int>();
+
             var pending = records.Count(r => r.Status == "PENDING");
             var dispensed = records.Count(r => r.Status == "DISPENSED");
-            var totalStock = _medicineStockService.MedicineStock.Values.Sum();
+            var totalStock = stock.Values.Sum();
 
             var viewModel = new DashboardViewModel
             {
@@ -47,49 +48,49 @@ namespace CogMediHospitalManagementSystem.Controllers
 
         [HttpGet]
         [Route("pharmacist/dispensing")]
-        public IActionResult Dispensing()
+        public async Task<IActionResult> Dispensing()
         {
-            var records = _pharmacyService.GetPharmacyRecords();
-            ViewBag.Patients = _patientService.GetPatients();
-            ViewBag.MedicineStock = _medicineStockService.MedicineStock;
+            var records = await GetAsync<List<PharmacyRecord>>("api/pharmacist/records") ?? new List<PharmacyRecord>();
+            var patients = await GetAsync<List<PatientDto>>("api/receptionist/patients") ?? new List<PatientDto>();
+            var stock = await GetAsync<Dictionary<string, int>>("api/pharmacist/stock") ?? new Dictionary<string, int>();
+
+            ViewBag.Patients = patients.Select(p => new Patient
+            {
+                PatientId = p.PatientId,
+                Name = p.Name,
+                Age = p.Age,
+                Gender = p.Gender,
+                Address = p.Address,
+                ContactNumber = p.ContactNumber,
+                Status = p.Status
+            }).ToList();
+            ViewBag.MedicineStock = stock;
             return View(records);
         }
 
         [HttpPost]
         [Route("pharmacist/dispense")]
-        public IActionResult Dispense(int recordId)
+        public async Task<IActionResult> Dispense(int recordId)
         {
             var pharmacistName = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value ?? "Rahul Verma";
-            var records = _pharmacyService.GetPharmacyRecords();
-            var record = records.FirstOrDefault(r => r.PharmacyRecordId == recordId);
+            var path = $"api/pharmacist/dispense/{recordId}?pharmacistName={Uri.EscapeDataString(pharmacistName)}";
+            var response = await SendAsync(path, HttpMethod.Put);
 
-            if (record == null)
+            if (response != null && response.IsSuccessStatusCode)
             {
-                TempData["ErrorMessage"] = "Prescription record not found.";
-                return RedirectToAction("Dispensing");
+                TempData["SuccessMessage"] = "Successfully dispensed medicine to patient.";
             }
-
-            if (record.Status == "DISPENSED")
+            else
             {
-                TempData["ErrorMessage"] = "Medicine already dispensed.";
-                return RedirectToAction("Dispensing");
+                var error = response != null ? await response.Content.ReadAsStringAsync() : "";
+                TempData["ErrorMessage"] = !string.IsNullOrEmpty(error) ? error : "Failed to dispense medicine via API.";
             }
-
-            // Check stock level
-            if (_medicineStockService.MedicineStock.TryGetValue(record.MedicineName, out int stock) && stock < record.Quantity)
-            {
-                TempData["ErrorMessage"] = $"Insufficient stock for {record.MedicineName}. Available: {stock}. Required: {record.Quantity}.";
-                return RedirectToAction("Dispensing");
-            }
-
-            _pharmacyService.DispenseMedicine(recordId, pharmacistName);
-            TempData["SuccessMessage"] = $"Successfully dispensed {record.MedicineName} ({record.Quantity} units) to patient.";
             return RedirectToAction("Dispensing");
         }
 
         [HttpPost]
         [Route("pharmacist/update-stock")]
-        public IActionResult UpdateStock(string medicineName, int amount)
+        public async Task<IActionResult> UpdateStock(string medicineName, int amount)
         {
             if (string.IsNullOrEmpty(medicineName))
             {
@@ -97,9 +98,19 @@ namespace CogMediHospitalManagementSystem.Controllers
                 return RedirectToAction("Dispensing");
             }
 
-            _medicineStockService.UpdateMedicineStock(medicineName, amount);
-            string actionText = amount >= 0 ? "added to" : "deducted from";
-            TempData["SuccessMessage"] = $"Successfully {actionText} stock for '{medicineName}' by {Math.Abs(amount)} units.";
+            var payload = new { MedicineName = medicineName, Amount = amount };
+            var response = await SendAsync("api/pharmacist/stock", HttpMethod.Post, payload);
+
+            if (response != null && response.IsSuccessStatusCode)
+            {
+                string actionText = amount >= 0 ? "added to" : "deducted from";
+                TempData["SuccessMessage"] = $"Successfully {actionText} stock for '{medicineName}' by {Math.Abs(amount)} units.";
+            }
+            else
+            {
+                var error = response != null ? await response.Content.ReadAsStringAsync() : "";
+                TempData["ErrorMessage"] = !string.IsNullOrEmpty(error) ? error : "Failed to update stock via API.";
+            }
             return RedirectToAction("Dispensing");
         }
     }

@@ -13,12 +13,10 @@ namespace CogMediHospitalManagementSystem.Models
         [Required]
         public int PatientId { get; set; }
 
-        // NEW: Store Patient Name directly in DB
         [StringLength(100)]
         [Display(Name = "Patient Name")]
         public string PatientName { get; set; } = string.Empty;
 
-        // NEW: Store Age directly in DB and enforce Age > 0
         [Required]
         [Range(1, 150, ErrorMessage = "Age must be greater than 0.")]
         public int Age { get; set; }

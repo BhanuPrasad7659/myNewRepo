@@ -4,8 +4,6 @@ namespace CogMediHospitalManagementSystem.DTOs
 {
     public static class MappingExtensions
     {
-        // --- PATIENT MAPPINGS ---
-
         public static PatientDto ToDto(this Patient patient)
         {
             if (patient == null) return null!;
@@ -47,8 +45,6 @@ namespace CogMediHospitalManagementSystem.DTOs
             patient.ContactNumber = dto.ContactNumber;
             patient.Status = dto.Status;
         }
-
-        // --- USER MAPPINGS ---
 
         public static UserDto ToDto(this User user)
         {

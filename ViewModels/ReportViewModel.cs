@@ -8,8 +8,7 @@ namespace CogMediHospitalManagementSystem.ViewModels
         public int TotalAdmissions { get; set; }
         public int TotalLabTests { get; set; }
         public int TotalDispensedMedicines { get; set; }
-        
-        // Series for Charting (Labels and Data Points)
+
         public List<string> MonthlyRevenueLabels { get; set; } = new();
         public List<decimal> MonthlyRevenueValues { get; set; } = new();
         

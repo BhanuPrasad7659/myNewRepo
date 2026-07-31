@@ -1,48 +1,45 @@
 using Microsoft.AspNetCore.Mvc;
-using CogMediHospitalManagementSystem.Services.Interfaces;
 using CogMediHospitalManagementSystem.ViewModels;
 using CogMediHospitalManagementSystem.Models;
+using CogMediHospitalManagementSystem.DTOs;
 using System.Linq;
 using System.Collections.Generic;
 using System;
+using System.Net.Http;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CogMediHospitalManagementSystem.Controllers
 {
     [Route("admin")]
-    public class AdminController : Controller
+    [Authorize(Roles = "admin")]
+    public class AdminController : BaseController
     {
-                private readonly IUserService _userService;
-
-        public AdminController(IUserService userService)
+        public AdminController()
         {
-            _userService = userService;
         }
 
-        // ==========================================
-        // 1. DASHBOARD
-        // ==========================================
-
         [HttpGet("dashboard")]
-        public IActionResult Dashboard()
+        public async Task<IActionResult> Dashboard()
         {
+            var users = await GetAsync<List<UserDto>>("api/admin/users") ?? new List<UserDto>();
+
             var model = new DashboardViewModel
             {
                 UserDisplayName = User.Identity?.Name ?? "System Administrator",
                 TotalPatients = 1245,
                 AdmittedPatients = 42,
-                TotalDoctors = _userService.GetUsers().Count(u => u.Role == "doctor"),
+                TotalDoctors = users.Count(u => u.Role == "doctor"),
                 TotalRevenue = 2850000m,
                 CompletedLabOrders = 156,
                 PendingLabOrders = 23,
                 ActiveTreatments = 89,
-
                 RecentAdmissions = new List<Patient>
                 {
                     new Patient { PatientId = 1001, Name = "Rahul Sharma", Age = 45, Gender = "Male", Status = "ADMITTED", CreatedDate = DateTime.Now.AddDays(-1) },
                     new Patient { PatientId = 1002, Name = "Priya Patel", Age = 32, Gender = "Female", Status = "DISCHARGED", CreatedDate = DateTime.Now.AddDays(-2) },
                     new Patient { PatientId = 1003, Name = "Amit Kumar", Age = 28, Gender = "Male", Status = "OBSERVATION", CreatedDate = DateTime.Now }
                 },
-
                 RecentActivities = new List<string>
                 {
                     "System booted and checked successfully.",
@@ -54,21 +51,28 @@ namespace CogMediHospitalManagementSystem.Controllers
             return View(model);
         }
 
-        // ==========================================
-        // 2. DOCTORS MANAGEMENT
-        // ==========================================
-
         [HttpGet("doctors")]
-        public IActionResult Doctors()
+        public async Task<IActionResult> Doctors()
         {
-            var doctors = _userService.GetUsers().Where(u => u.Role == "doctor").ToList();
-            ViewBag.DoctorsList = doctors;
+            var users = await GetAsync<List<UserDto>>("api/admin/users") ?? new List<UserDto>();
+
+            ViewBag.DoctorsList = users.Where(u => u.Role == "doctor").Select(u => new User
+            {
+                Id = u.Id,
+                Username = u.Username,
+                Role = u.Role,
+                FullName = u.FullName,
+                Specialty = u.Specialty,
+                Biography = u.Biography,
+                ContactNumber = u.ContactNumber,
+                Email = u.Email
+            }).ToList();
+
             return View();
         }
 
-        // POST: /admin/hire-doctor
         [HttpPost("hire-doctor")]
-        public IActionResult HireDoctor(string fullName, string username, string password, string specialty, string contactNumber, string email, string biography)
+        public async Task<IActionResult> HireDoctor(string fullName, string username, string password, string specialty, string contactNumber, string email, string biography)
         {
             if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(username))
             {
@@ -76,50 +80,74 @@ namespace CogMediHospitalManagementSystem.Controllers
                 return RedirectToAction(nameof(Doctors));
             }
 
-            if (string.IsNullOrWhiteSpace(password))
+            var payload = new UserCreateDto
             {
-                password = "password";
+                FullName = fullName,
+                Username = username,
+                Password = string.IsNullOrWhiteSpace(password) ? "password" : password,
+                Role = "doctor",
+                Specialty = specialty ?? "",
+                Biography = biography ?? "",
+                ContactNumber = contactNumber ?? "",
+                Email = email ?? ""
+            };
+
+            var response = await SendAsync("api/admin/users", HttpMethod.Post, payload);
+            if (response != null && response.IsSuccessStatusCode)
+            {
+                TempData["Success"] = $"Dr. {fullName} has been successfully hired.";
+            }
+            else
+            {
+                var error = response != null ? await response.Content.ReadAsStringAsync() : "";
+                TempData["Error"] = !string.IsNullOrEmpty(error) ? error : "Failed to hire doctor via API.";
             }
 
-            // Assign baseline user profile with role "doctor"
-            _userService.AssignStaff(fullName, username, "doctor", password);
-
-            // Update specific doctor profile details
-            _userService.UpdateDoctorProfile(username, specialty, biography, contactNumber, email);
-
-            TempData["Success"] = $"Dr. {fullName} has been successfully hired.";
             return RedirectToAction(nameof(Doctors));
         }
 
-        // POST: /admin/remove-doctor
         [HttpPost("remove-doctor")]
-        public IActionResult RemoveDoctor(int doctorId)
+        public async Task<IActionResult> RemoveDoctor(int doctorId)
         {
-            _userService.DeleteUser(doctorId);
-            TempData["Success"] = "Doctor successfully removed from the registry.";
+            var response = await SendAsync($"api/admin/users/{doctorId}", HttpMethod.Delete);
+            if (response != null && response.IsSuccessStatusCode)
+            {
+                TempData["Success"] = "Doctor successfully removed from the registry.";
+            }
+            else
+            {
+                TempData["Error"] = "Failed to remove doctor via API.";
+            }
+
             return RedirectToAction(nameof(Doctors));
         }
-
-        // ==========================================
-        // 3. STAFF MANAGEMENT
-        // ==========================================
 
         [HttpGet("staff")]
-        public IActionResult Staff()
+        public async Task<IActionResult> Staff()
         {
-            var allUsers = _userService.GetUsers();
+            var users = await GetAsync<List<UserDto>>("api/admin/users") ?? new List<UserDto>();
 
-            var staffList = allUsers.Where(u => u.Role == "receptionist" ||
+            ViewBag.StaffList = users.Where(u => u.Role == "receptionist" ||
                                                 u.Role == "laboratory" ||
                                                 u.Role == "pharmacist" ||
-                                                u.Role == "billing discharge").ToList();
+                                                u.Role == "pharmiacist" ||
+                                                u.Role == "billing discharge").Select(u => new User
+            {
+                Id = u.Id,
+                Username = u.Username,
+                Role = u.Role,
+                FullName = u.FullName,
+                Specialty = u.Specialty,
+                Biography = u.Biography,
+                ContactNumber = u.ContactNumber,
+                Email = u.Email
+            }).ToList();
 
-            ViewBag.StaffList = staffList;
             return View();
         }
 
         [HttpPost("hire-staff")]
-        public IActionResult HireStaff(string fullName, string username, string role, string password)
+        public async Task<IActionResult> HireStaff(string fullName, string username, string role, string password)
         {
             if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(role))
             {
@@ -127,22 +155,45 @@ namespace CogMediHospitalManagementSystem.Controllers
                 return RedirectToAction(nameof(Staff));
             }
 
-            if (string.IsNullOrWhiteSpace(password))
+            var payload = new UserCreateDto
             {
-                password = "password";
+                FullName = fullName,
+                Username = username,
+                Password = string.IsNullOrWhiteSpace(password) ? "password" : password,
+                Role = role,
+                Specialty = "",
+                Biography = "",
+                ContactNumber = "",
+                Email = ""
+            };
+
+            var response = await SendAsync("api/admin/users", HttpMethod.Post, payload);
+            if (response != null && response.IsSuccessStatusCode)
+            {
+                TempData["Success"] = $"{fullName} has been hired as {role}.";
+            }
+            else
+            {
+                var error = response != null ? await response.Content.ReadAsStringAsync() : "";
+                TempData["Error"] = !string.IsNullOrEmpty(error) ? error : "Failed to hire staff via API.";
             }
 
-            _userService.AssignStaff(fullName, username, role, password);
-
-            TempData["Success"] = $"{fullName} has been hired as {role}.";
             return RedirectToAction(nameof(Staff));
         }
 
         [HttpPost("remove-staff")]
-        public IActionResult RemoveStaff(int userId)
+        public async Task<IActionResult> RemoveStaff(int userId)
         {
-            _userService.DeleteUser(userId);
-            TempData["Success"] = "Staff member successfully removed.";
+            var response = await SendAsync($"api/admin/users/{userId}", HttpMethod.Delete);
+            if (response != null && response.IsSuccessStatusCode)
+            {
+                TempData["Success"] = "Staff member successfully removed.";
+            }
+            else
+            {
+                TempData["Error"] = "Failed to remove staff via API.";
+            }
+
             return RedirectToAction(nameof(Staff));
         }
     }

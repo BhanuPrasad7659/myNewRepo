@@ -18,7 +18,7 @@ namespace CogMediHospitalManagementSystem.Models
 
         [Required]
         [StringLength(50)]
-        public string Role { get; set; } = string.Empty; // admin, receptionist, doctor, laboratory, pharmacist, billing discharge
+        public string Role { get; set; } = string.Empty;
 
         [Required]
         [StringLength(100)]
@@ -29,11 +29,9 @@ namespace CogMediHospitalManagementSystem.Models
         [StringLength(100)]
         public string Password { get; set; } = "password";
 
-        // --- Doctor profile specific fields ---
-
         [StringLength(20)]
         [Display(Name = "Doctor ID")]
-        public string? DoctorUniqueId { get; set; } // Separate unique ID like D001, D002
+        public string? DoctorUniqueId { get; set; }
 
         [StringLength(100)]
         public string Specialty { get; set; } = string.Empty;
@@ -51,11 +49,11 @@ namespace CogMediHospitalManagementSystem.Models
         [Display(Name = "Email Address")]
         public string Email { get; set; } = string.Empty;
 
-        // --- Enum Helper Property ---
         [NotMapped]
         public UserRole RoleEnum
         {
             get => Enum.TryParse<UserRole>(Role.Replace(" ", ""), true, out var result) ? result : UserRole.Unknown;
+
             set => Role = value == UserRole.BillingDischarge ? "billing discharge" : value.ToString().ToLower();
         }
     }

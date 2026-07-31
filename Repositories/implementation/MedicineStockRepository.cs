@@ -25,7 +25,6 @@ namespace CogMediHospitalManagementSystem.Repositories.implementation
 
         public void UpdateStock(string medicineName, int amount)
         {
-            // FIXED: Replaced StringComparison.OrdinalIgnoreCase with .ToLower() == .ToLower()
             var item = Get(m => m.MedicineName.ToLower() == medicineName.ToLower());
             if (item != null)
             {

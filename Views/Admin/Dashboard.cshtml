@@ -8,7 +8,7 @@
 }
 
 <div class="dashboard-container">
-    <!-- Welcome Header -->
+    
     <div class="dashboard-header">
         <div class="header-text">
             <h2>Welcome back, @Model.UserDisplayName</h2>
@@ -20,7 +20,6 @@
         </div>
     </div>
 
-    <!-- Stat Widgets Grid -->
     <div class="metrics-grid">
         <div class="metric-card">
             <div class="metric-info">
@@ -77,9 +76,8 @@
         </div>
     </div>
 
-    <!-- Charts Section -->
     <div class="charts-grid">
-        <!-- Monthly Revenue Chart -->
+        
         <div class="chart-card">
             <div class="chart-header">
                 <h4>Monthly Revenue Analysis</h4>
@@ -92,7 +90,6 @@
             </div>
         </div>
 
-        <!-- Patient Growth Chart -->
         <div class="chart-card">
             <div class="chart-header">
                 <h4>Patient Registration Growth</h4>
@@ -105,7 +102,6 @@
             </div>
         </div>
 
-        <!-- Department Occupancy Chart -->
         <div class="chart-card">
             <div class="chart-header">
                 <h4>Department Analytics</h4>
@@ -119,9 +115,8 @@
         </div>
     </div>
 
-    <!-- Tables & Activities -->
     <div class="details-grid">
-        <!-- Recent Admissions Table -->
+        
         <div class="table-card">
             <div class="card-header">
                 <h4>Recent Admissions</h4>
@@ -144,7 +139,7 @@
                             @foreach (var patient in Model.RecentAdmissions)
                             {
                                 <tr>
-                                    <!-- Restored to match your actual Patient model properties -->
+                                    
                                     <td><strong>PT-@patient.PatientId</strong></td>
                                     <td>@patient.Name</td>
                                     <td>@patient.Age yrs / @patient.Gender</td>
@@ -169,7 +164,6 @@
             </div>
         </div>
 
-        <!-- System Activity Log -->
         <div class="activity-card">
             <div class="card-header">
                 <h4>System Audit Activity Log</h4>
@@ -199,7 +193,6 @@
 @section Scripts {
     <script>
         document.addEventListener("DOMContentLoaded", function() {
-            // 1. Revenue Chart (Line)
             const ctxRevenue = document.getElementById('revenueChart').getContext('2d');
             new Chart(ctxRevenue, {
                 type: 'line',
@@ -226,7 +219,6 @@
                 }
             });
 
-            // 2. Patient Growth Chart (Bar)
             const ctxPatient = document.getElementById('patientChart').getContext('2d');
             new Chart(ctxPatient, {
                 type: 'bar',
@@ -250,7 +242,6 @@
                 }
             });
 
-            // 3. Department Analytics Chart (Doughnut)
             const ctxDept = document.getElementById('deptChart').getContext('2d');
             new Chart(ctxDept, {
                 type: 'doughnut',

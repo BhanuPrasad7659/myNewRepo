@@ -2,11 +2,13 @@ using Microsoft.AspNetCore.Mvc;
 using CogMediHospitalManagementSystem.Services.Interfaces;
 using CogMediHospitalManagementSystem.Models;
 using System.Linq;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CogMediHospitalManagementSystem.Controllers.Api
 {
     [ApiController]
     [Route("api/pharmacist")]
+    [Authorize(Roles = "admin,pharmacist,pharmiacist")]
     public class PharmacistApiController : ControllerBase
     {
         private readonly IPharmacyService _pharmacyService;
@@ -18,7 +20,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             _medicineStockService = medicineStockService;
         }
 
-        // GET: api/pharmacist/records
         [HttpGet("records")]
         public IActionResult GetPharmacyRecords()
         {
@@ -26,7 +27,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(records);
         }
 
-        // GET: api/pharmacist/records/{id}
         [HttpGet("records/{id:int}")]
         public IActionResult GetPharmacyRecord(int id)
         {
@@ -35,7 +35,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(record);
         }
 
-        // GET: api/pharmacist/stock
         [HttpGet("stock")]
         public IActionResult GetStock()
         {
@@ -43,7 +42,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(stock);
         }
 
-        // POST: api/pharmacist/stock
         [HttpPost("stock")]
         public IActionResult UpdateStock([FromBody] StockUpdateRequest request)
         {
@@ -56,7 +54,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(new { MedicineName = request.MedicineName, NewStock = _medicineStockService.MedicineStock.GetValueOrDefault(request.MedicineName, 0) });
         }
 
-        // PUT: api/pharmacist/dispense/{id}
         [HttpPut("dispense/{id:int}")]
         public IActionResult Dispense(int id, [FromQuery] string pharmacistName)
         {
@@ -78,7 +75,13 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(updated);
         }
 
-        // DELETE: api/pharmacist/records/{id}
+        [HttpGet("prices")]
+        public IActionResult GetPrices()
+        {
+            var prices = _medicineStockService.MedicinePrices;
+            return Ok(prices);
+        }
+
         [HttpDelete("records/{id:int}")]
         public IActionResult DeletePharmacyRecord(int id)
         {

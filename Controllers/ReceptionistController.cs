@@ -1,40 +1,47 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using CogMediHospitalManagementSystem.Models;
-using CogMediHospitalManagementSystem.Services.Interfaces;
 using CogMediHospitalManagementSystem.ViewModels;
+using CogMediHospitalManagementSystem.DTOs;
 using System.Linq;
 using System.Collections.Generic;
 using System;
+using System.Net.Http;
+using System.Threading.Tasks;
 
 namespace CogMediHospitalManagementSystem.Controllers
 {
     [Authorize(Roles = "admin,receptionist")]
-    public class ReceptionistController : Controller
+    public class ReceptionistController : BaseController
     {
-                private readonly IAdmissionService _admissionService;
-        private readonly IPatientService _patientService;
-        private readonly IUserService _userService;
-
-        public ReceptionistController(IAdmissionService admissionService, IPatientService patientService, IUserService userService)
+        public ReceptionistController()
         {
-            _admissionService = admissionService;
-            _patientService = patientService;
-            _userService = userService;
         }
 
         [Route("receptionist/dashboard")]
-        public IActionResult Dashboard()
+        public async Task<IActionResult> Dashboard()
         {
-            var patients = _patientService.GetPatients();
+            var patients = await GetAsync<List<PatientDto>>("api/receptionist/patients") ?? new List<PatientDto>();
+
+            var patientsList = patients.Select(p => new Patient
+            {
+                PatientId = p.PatientId,
+                Name = p.Name,
+                Age = p.Age,
+                Gender = p.Gender,
+                Address = p.Address,
+                ContactNumber = p.ContactNumber,
+                Status = p.Status,
+                CreatedDate = p.CreatedDate
+            }).ToList();
 
             var viewModel = new DashboardViewModel
             {
-                TotalPatients = patients.Count,
-                AdmittedPatients = patients.Count(p => p.Status == "ADMITTED"),
-                RegisteredPatients = patients.Count(p => p.Status == "REGISTERED"),
-                DischargedPatients = patients.Count(p => p.Status == "DISCHARGED"),
-                RecentAdmissions = patients.Where(p => p.Status == "ADMITTED").OrderByDescending(p => p.CreatedDate).Take(5).ToList(),
+                TotalPatients = patientsList.Count,
+                AdmittedPatients = patientsList.Count(p => p.Status == "ADMITTED"),
+                RegisteredPatients = patientsList.Count(p => p.Status == "REGISTERED"),
+                DischargedPatients = patientsList.Count(p => p.Status == "DISCHARGED"),
+                RecentAdmissions = patientsList.Where(p => p.Status == "ADMITTED").OrderByDescending(p => p.CreatedDate).Take(5).ToList(),
                 RecentActivities = new List<string>
                 {
                     "New patient registered at front desk.",
@@ -50,20 +57,39 @@ namespace CogMediHospitalManagementSystem.Controllers
 
         [HttpGet]
         [Route("receptionist/admission")]
-        public IActionResult Admission()
+        public async Task<IActionResult> Admission()
         {
-            var patients = _patientService.GetPatients();
-            ViewBag.PatientsList = patients;
-            ViewBag.DoctorsList = _userService.GetUsers().Where(u => u.Role.Equals("doctor", StringComparison.OrdinalIgnoreCase)).ToList();
-            ViewBag.OccupiedBeds = _admissionService.GetAdmissions().Where(a => a.Status == "ADMITTED").Select(a => a.BedNumber).ToList();
+            var patients = await GetAsync<List<PatientDto>>("api/receptionist/patients") ?? new List<PatientDto>();
+            var users = await GetAsync<List<UserDto>>("api/admin/users") ?? new List<UserDto>();
+            var admissions = await GetAsync<List<Admission>>("api/receptionist/admissions") ?? new List<Admission>();
+
+            ViewBag.PatientsList = patients.Select(p => new Patient
+            {
+                PatientId = p.PatientId,
+                Name = p.Name,
+                Age = p.Age,
+                Gender = p.Gender,
+                Address = p.Address,
+                ContactNumber = p.ContactNumber,
+                Status = p.Status
+            }).ToList();
+
+            ViewBag.DoctorsList = users.Where(u => u.Role.Equals("doctor", StringComparison.OrdinalIgnoreCase)).Select(u => new User
+            {
+                Id = u.Id,
+                Username = u.Username,
+                Role = u.Role,
+                FullName = u.FullName
+            }).ToList();
+
+            ViewBag.OccupiedBeds = admissions.Where(a => a.Status == "ADMITTED").Select(a => a.BedNumber).ToList();
             return View(new PatientViewModel());
         }
 
         [HttpPost]
         [Route("receptionist/register")]
-        public IActionResult Register(PatientViewModel model)
+        public async Task<IActionResult> Register(PatientViewModel model)
         {
-            // NEW: Explicit server-side validation to block 0 or negative ages
             if (model.Age <= 0)
             {
                 ModelState.AddModelError("Age", "Age must be strictly greater than 0.");
@@ -71,7 +97,7 @@ namespace CogMediHospitalManagementSystem.Controllers
 
             if (ModelState.IsValid)
             {
-                var patient = new Patient
+                var payload = new PatientCreateDto
                 {
                     Name = model.Name,
                     Age = model.Age,
@@ -79,25 +105,52 @@ namespace CogMediHospitalManagementSystem.Controllers
                     Address = model.Address,
                     ContactNumber = model.ContactNumber
                 };
-                _patientService.RegisterPatient(patient);
-                TempData["SuccessMessage"] = "Patient registered successfully! ID: #" + patient.PatientId;
-                return RedirectToAction("Admission");
+
+                var response = await SendAsync("api/receptionist/patients", HttpMethod.Post, payload);
+                if (response != null && response.IsSuccessStatusCode)
+                {
+                    var created = await response.Content.ReadFromJsonAsync<PatientDto>();
+                    TempData["SuccessMessage"] = "Patient registered successfully! ID: #" + (created?.PatientId ?? 0);
+                    return RedirectToAction("Admission");
+                }
+                else
+                {
+                    var error = response != null ? await response.Content.ReadAsStringAsync() : "";
+                    TempData["ErrorMessage"] = !string.IsNullOrEmpty(error) ? error : "Failed to register patient via API.";
+                }
             }
 
-            // If we hit this, validation failed. Reload the page data so the dropdowns/tables don't break.
-            var patients = _patientService.GetPatients();
-            ViewBag.PatientsList = patients;
-            ViewBag.DoctorsList = _userService.GetUsers().Where(u => u.Role.Equals("doctor", StringComparison.OrdinalIgnoreCase)).ToList();
-            ViewBag.OccupiedBeds = _admissionService.GetAdmissions().Where(a => a.Status == "ADMITTED").Select(a => a.BedNumber).ToList();
+            var patients = await GetAsync<List<PatientDto>>("api/receptionist/patients") ?? new List<PatientDto>();
+            var users = await GetAsync<List<UserDto>>("api/admin/users") ?? new List<UserDto>();
+            var admissions = await GetAsync<List<Admission>>("api/receptionist/admissions") ?? new List<Admission>();
 
+            ViewBag.PatientsList = patients.Select(p => new Patient
+            {
+                PatientId = p.PatientId,
+                Name = p.Name,
+                Age = p.Age,
+                Gender = p.Gender,
+                Address = p.Address,
+                ContactNumber = p.ContactNumber,
+                Status = p.Status
+            }).ToList();
+
+            ViewBag.DoctorsList = users.Where(u => u.Role.Equals("doctor", StringComparison.OrdinalIgnoreCase)).Select(u => new User
+            {
+                Id = u.Id,
+                Username = u.Username,
+                Role = u.Role,
+                FullName = u.FullName
+            }).ToList();
+
+            ViewBag.OccupiedBeds = admissions.Where(a => a.Status == "ADMITTED").Select(a => a.BedNumber).ToList();
             TempData["ErrorMessage"] = "Please correct the highlighted errors.";
-
             return View("Admission", model);
         }
 
         [HttpPost]
         [Route("receptionist/admit")]
-        public IActionResult Admit(int patientId, string ward, string bedNumber, int doctorId)
+        public async Task<IActionResult> Admit(int patientId, string ward, string bedNumber, int doctorId)
         {
             if (patientId <= 0 || string.IsNullOrEmpty(ward) || string.IsNullOrEmpty(bedNumber) || doctorId <= 0)
             {
@@ -105,27 +158,31 @@ namespace CogMediHospitalManagementSystem.Controllers
                 return RedirectToAction("Admission");
             }
 
-            var patient = _patientService.GetPatient(patientId);
-            if (patient == null)
+            var payload = new
             {
-                TempData["ErrorMessage"] = "Patient not found.";
-                return RedirectToAction("Admission");
+                PatientId = patientId,
+                Ward = ward,
+                BedNumber = bedNumber,
+                AssignedDoctorId = doctorId
+            };
+
+            var response = await SendAsync("api/receptionist/admissions", HttpMethod.Post, payload);
+            if (response != null && response.IsSuccessStatusCode)
+            {
+                TempData["SuccessMessage"] = "Patient admitted and assigned successfully!";
+            }
+            else
+            {
+                var error = response != null ? await response.Content.ReadAsStringAsync() : "";
+                TempData["ErrorMessage"] = !string.IsNullOrEmpty(error) ? error : "Failed to admit patient via API.";
             }
 
-            if (patient.Status == "ADMITTED")
-            {
-                TempData["ErrorMessage"] = "Patient is already admitted.";
-                return RedirectToAction("Admission");
-            }
-
-            _admissionService.AdmitPatient(patientId, ward, bedNumber, doctorId);
-            TempData["SuccessMessage"] = $"Patient {patient.Name} admitted and assigned successfully!";
             return RedirectToAction("Admission");
         }
 
         [HttpPost]
         [Route("receptionist/edit")]
-        public IActionResult Edit(Patient patient)
+        public async Task<IActionResult> Edit(Patient patient)
         {
             if (patient.Age <= 0)
             {
@@ -133,51 +190,75 @@ namespace CogMediHospitalManagementSystem.Controllers
                 return RedirectToAction("Admission");
             }
 
-            if (ModelState.IsValid)
+            var payload = new PatientUpdateDto
             {
-                _patientService.UpdatePatient(patient);
+                Name = patient.Name,
+                Age = patient.Age,
+                Gender = patient.Gender,
+                Address = patient.Address,
+                ContactNumber = patient.ContactNumber
+            };
+
+            var response = await SendAsync($"api/receptionist/patients/{patient.PatientId}", HttpMethod.Put, payload);
+            if (response != null && response.IsSuccessStatusCode)
+            {
                 TempData["SuccessMessage"] = $"Patient {patient.Name} updated successfully!";
             }
             else
             {
-                TempData["ErrorMessage"] = "Failed to update patient details. Please verify input.";
+                var error = response != null ? await response.Content.ReadAsStringAsync() : "";
+                TempData["ErrorMessage"] = !string.IsNullOrEmpty(error) ? error : "Failed to update patient via API.";
             }
+
             return RedirectToAction("Admission");
         }
 
         [HttpPost]
         [Route("receptionist/delete")]
-        public IActionResult Delete(int patientId)
+        public async Task<IActionResult> Delete(int patientId)
         {
-            var patient = _patientService.GetPatient(patientId);
-            if (patient != null)
+            var response = await SendAsync($"api/receptionist/patients/{patientId}", HttpMethod.Delete);
+            if (response != null && response.IsSuccessStatusCode)
             {
-                _patientService.DeletePatient(patientId);
                 TempData["SuccessMessage"] = "Patient record deleted successfully.";
             }
             else
             {
-                TempData["ErrorMessage"] = "Patient record not found.";
+                TempData["ErrorMessage"] = "Patient record not found or failed to delete via API.";
             }
+
             return RedirectToAction("Admission");
         }
 
         [HttpGet]
         [Route("receptionist/profile")]
-        public IActionResult Profile()
+        public async Task<IActionResult> Profile()
         {
             var username = User.Identity?.Name ?? "";
-            var receptionist = _userService.GetUsers().FirstOrDefault(u => u.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
-            if (receptionist == null)
+            var users = await GetAsync<List<UserDto>>("api/admin/users") ?? new List<UserDto>();
+
+            var receptionistDto = users.FirstOrDefault(u => u.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
+            if (receptionistDto == null)
             {
                 return RedirectToAction("Dashboard");
             }
+
+            var receptionist = new User
+            {
+                Id = receptionistDto.Id,
+                Username = receptionistDto.Username,
+                Role = receptionistDto.Role,
+                FullName = receptionistDto.FullName,
+                ContactNumber = receptionistDto.ContactNumber,
+                Email = receptionistDto.Email
+            };
+
             return View(receptionist);
         }
 
         [HttpPost]
         [Route("receptionist/profile/update")]
-        public IActionResult UpdateProfile(string fullName, string contactNumber, string email)
+        public async Task<IActionResult> UpdateProfile(string fullName, string contactNumber, string email)
         {
             var username = User.Identity?.Name ?? "";
 
@@ -187,8 +268,27 @@ namespace CogMediHospitalManagementSystem.Controllers
                 return RedirectToAction("Profile");
             }
 
-            _userService.UpdateUserProfile(username, fullName, contactNumber ?? "", email ?? "");
-            TempData["SuccessMessage"] = "Profile updated successfully!";
+            var users = await GetAsync<List<UserDto>>("api/admin/users") ?? new List<UserDto>();
+            var target = users.FirstOrDefault(u => u.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
+            if (target != null)
+            {
+                var payload = new UserUpdateDto
+                {
+                    FullName = fullName,
+                    ContactNumber = contactNumber ?? "",
+                    Email = email ?? ""
+                };
+                var updateResponse = await SendAsync($"api/admin/users/{target.Id}", HttpMethod.Put, payload);
+                if (updateResponse != null && updateResponse.IsSuccessStatusCode)
+                {
+                    TempData["SuccessMessage"] = "Profile updated successfully!";
+                }
+                else
+                {
+                    TempData["ErrorMessage"] = "Failed to update profile via API.";
+                }
+            }
+
             return RedirectToAction("Profile");
         }
     }

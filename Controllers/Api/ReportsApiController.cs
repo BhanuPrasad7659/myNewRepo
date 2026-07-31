@@ -2,11 +2,13 @@ using Microsoft.AspNetCore.Mvc;
 using CogMediHospitalManagementSystem.Services.Interfaces;
 using System.Linq;
 using System;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CogMediHospitalManagementSystem.Controllers.Api
 {
     [ApiController]
     [Route("api/reports")]
+    [Authorize]
     public class ReportsApiController : ControllerBase
     {
         private readonly IOrderTestLabService _orderTestLabService;
@@ -29,7 +31,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             _pharmacyService = pharmacyService;
         }
 
-        // GET: api/reports/analytics
         [HttpGet("analytics")]
         public IActionResult GetAnalytics()
         {
@@ -47,6 +48,10 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             var monthlyLabels = last6Months.Select(m => m.ToString("MMM")).ToList();
             var monthlyValues = _billingService.GetMonthlyRevenue(last6Months);
             var wardData = _admissionService.GetWardAdmissionsData();
+            var labData = _orderTestLabService.GetLabTestVolumesData();
+            var recentPaidBills = _billingService.GetRecentPaidBills(5);
+            var wardSummaries = _admissionService.GetWardSummaries();
+            var totalPaidRevenue = _billingService.GetTotalPaidRevenue();
 
             return Ok(new
             {
@@ -55,9 +60,14 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
                 TotalBills = bills.Count,
                 TotalLabOrders = labOrders.Count,
                 TotalPharmacyRecords = pharmacy.Count,
+                TotalDispensedMedicines = pharmacy.Count(p => p.Status.Equals("DISPENSED", StringComparison.OrdinalIgnoreCase)),
+                TotalPaidRevenue = totalPaidRevenue,
                 RevenueLabels = monthlyLabels,
                 RevenueValues = monthlyValues,
-                WardDistribution = wardData
+                WardDistribution = wardData,
+                LabTestDistribution = labData,
+                RecentPaidBills = recentPaidBills,
+                WardSummaries = wardSummaries
             });
         }
     }

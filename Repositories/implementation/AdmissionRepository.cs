@@ -24,10 +24,8 @@ namespace CogMediHospitalManagementSystem.Repositories.implementation
                 if (doc != null) doctorName = doc.FullName;
             }
 
-            // NEW: Fetch the patient details from the database
             var patient = _context.Patients.FirstOrDefault(p => p.PatientId == patientId);
 
-            // Validate age
             int age = patient?.Age ?? 0;
             if (age <= 0)
             {
@@ -37,8 +35,10 @@ namespace CogMediHospitalManagementSystem.Repositories.implementation
             var admission = new Admission
             {
                 PatientId = patientId,
-                PatientName = patient?.Name ?? "Unknown", // NEW: Assign Patient Name
-                Age = age,                                // NEW: Assign Age
+                PatientName = patient?.Name ?? "Unknown", 
+
+                Age = age,                                
+
                 AdmissionDate = DateTime.Now,
                 Ward = ward,
                 BedNumber = bedNumber,

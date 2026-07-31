@@ -2,7 +2,8 @@ using CogMediHospitalManagementSystem.Repositories.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.EntityFrameworkCore; // <-- ADDED for eager loading
+using Microsoft.EntityFrameworkCore; 
+
 using CogMediHospitalManagementSystem.Data;
 using CogMediHospitalManagementSystem.Models;
 
@@ -19,7 +20,6 @@ namespace CogMediHospitalManagementSystem.Repositories.implementation
 
         public BillingRecord? GetForPatient(int patientId)
         {
-            // --> FIXED: Added .Include(b => b.Patient) to load the patient details
             return _context.BillingRecords
                 .Include(b => b.Patient)
                 .FirstOrDefault(b => b.PatientId == patientId);
@@ -134,7 +134,6 @@ namespace CogMediHospitalManagementSystem.Repositories.implementation
 
         public List<BillingRecord> GetRecentPaidBills(int count)
         {
-            // --> FIXED: Added .Include(b => b.Patient) for dashboard lists
             return _context.BillingRecords
                 .Include(b => b.Patient)
                 .Where(b => b.Status.ToLower() == "paid" || b.Status.ToLower() == "discharged")

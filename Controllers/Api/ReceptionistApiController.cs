@@ -3,11 +3,13 @@ using CogMediHospitalManagementSystem.Services.Interfaces;
 using CogMediHospitalManagementSystem.Models;
 using CogMediHospitalManagementSystem.DTOs;
 using System.Linq;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CogMediHospitalManagementSystem.Controllers.Api
 {
     [ApiController]
     [Route("api/receptionist")]
+    [Authorize(Roles = "admin,receptionist")]
     public class ReceptionistApiController : ControllerBase
     {
         private readonly IPatientService _patientService;
@@ -19,9 +21,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             _admissionService = admissionService;
         }
 
-        // ================== PATIENT REGISTRATION ==================
-
-        // GET: api/receptionist/patients
         [HttpGet("patients")]
         public IActionResult GetPatients()
         {
@@ -30,7 +29,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(dtos);
         }
 
-        // GET: api/receptionist/patients/{id}
         [HttpGet("patients/{id:int}")]
         public IActionResult GetPatient(int id)
         {
@@ -39,7 +37,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(patient.ToDto());
         }
 
-        // POST: api/receptionist/patients
         [HttpPost("patients")]
         public IActionResult RegisterPatient([FromBody] PatientCreateDto requestDto)
         {
@@ -53,7 +50,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return CreatedAtAction(nameof(GetPatient), new { id = registered.PatientId }, registered.ToDto());
         }
 
-        // PUT: api/receptionist/patients/{id}
         [HttpPut("patients/{id:int}")]
         public IActionResult UpdatePatient(int id, [FromBody] PatientUpdateDto requestDto)
         {
@@ -67,7 +63,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(updated?.ToDto());
         }
 
-        // DELETE: api/receptionist/patients/{id}
         [HttpDelete("patients/{id:int}")]
         public IActionResult DeletePatient(int id)
         {
@@ -78,9 +73,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return NoContent();
         }
 
-        // ================== ADMISSIONS ==================
-
-        // GET: api/receptionist/admissions
         [HttpGet("admissions")]
         public IActionResult GetAdmissions()
         {
@@ -88,7 +80,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(admissions);
         }
 
-        // GET: api/receptionist/admissions/{id}
         [HttpGet("admissions/{id:int}")]
         public IActionResult GetAdmission(int id)
         {
@@ -97,7 +88,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(admission);
         }
 
-        // POST: api/receptionist/admissions
         [HttpPost("admissions")]
         public IActionResult AdmitPatient([FromBody] ApiAdmissionRequest admissionRequest)
         {
@@ -118,7 +108,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return CreatedAtAction(nameof(GetAdmission), new { id = created.AdmissionId }, created);
         }
 
-        // PUT: api/receptionist/admissions/{id}
         [HttpPut("admissions/{id:int}")]
         public IActionResult UpdateAdmission(int id, [FromBody] Admission admissionDetails)
         {
@@ -131,7 +120,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return Ok(updated);
         }
 
-        // DELETE: api/receptionist/admissions/{id}
         [HttpDelete("admissions/{id:int}")]
         public IActionResult DeleteAdmission(int id)
         {

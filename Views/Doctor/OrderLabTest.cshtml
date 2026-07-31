@@ -39,7 +39,6 @@
             margin-bottom: 20px;
         }
 
-        /* Form Controls */
         .form-group-inline {
             display: flex;
             align-items: center;
@@ -94,7 +93,6 @@
                 background-color: #0284c7;
             }
 
-        /* Patient Info Box */
         .patient-banner {
             background-color: #f0fdf4;
             border: 1px solid #bbf7d0;
@@ -132,25 +130,21 @@
             margin: 0;
         }
 
-        /* Utilities */
         .empty-state {
             text-align: center;
             padding: 48px 20px;
             color: #64748b;
         }
     </style>
-
 }
 
 <div class="page-container">
 
-    <!-- Page Header -->
     <div class="page-header">
         <h2 class="page-title">Order Diagnostic Tests</h2>
         <p class="page-desc">Select an active case to order laboratory scans before prescribing treatment.</p>
     </div>
 
-    <!-- Active Case Selection Dropdown -->
     <div class="lab-card">
         <form method="get" asp-action="OrderLabTest" asp-controller="Doctor" class="form-group-inline">
             <label class="form-label" style="margin: 0;">Active Case Selection:</label>
@@ -173,13 +167,12 @@
 
     @if (selectedPatient != null)
     {
-        <!-- Left Column: Form -->
+        
         <div class="lab-card" style="max-width: 500px; margin: 0 auto;">
             <h3 style="font-size: 1rem; color: #0ea5e9; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 16px;">
                 <i data-lucide="flask-conical" style="width: 18px; height: 18px;"></i> Create Lab Order
             </h3>
 
-            <!-- Patient Info Banner -->
             <div class="patient-banner">
                 <div class="patient-icon-wrapper">
                     <i data-lucide="user" style="width: 18px; height: 18px;"></i>
@@ -190,7 +183,6 @@
                 </div>
             </div>
 
-            <!-- Order Form -->
             <form asp-action="OrderLabTest" asp-controller="Doctor" method="post">
                 <input type="hidden" asp-for="PatientId" value="@selectedPatient.PatientId" />
 
@@ -229,7 +221,7 @@
     }
     else
     {
-        <!-- Empty State (No patient selected) -->
+        
         <div class="empty-state">
             <i data-lucide="user-search" style="width: 80px; height: 80px; opacity: 0.2; margin-bottom: 16px; color: #0f172a;"></i>
             <h5 style="font-weight: 600; color: #334155; font-size: 1.25rem; margin-bottom: 8px;">No Patient Selected</h5>
@@ -238,48 +230,4 @@
     }
 </div>
 
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    const form = document.querySelector(".lab-card form");
-    if (form) {
-        form.addEventListener("submit", function (e) {
-            e.preventDefault();
 
-            const patientIdInput = form.querySelector("[name='PatientId']");
-            const selectedCheckboxes = form.querySelectorAll("[name='selectedTests']:checked");
-            const tests = Array.from(selectedCheckboxes).map(cb => cb.value);
-
-            if (tests.length === 0) {
-                alert("Please select at least one laboratory test.");
-                return;
-            }
-
-            const payload = {
-                patientId: parseInt(patientIdInput ? patientIdInput.value : "0"),
-                selectedTests: tests
-            };
-
-            fetch("/api/doctor/lab-orders", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(payload)
-            })
-            .then(res => {
-                if (!res.ok) {
-                    throw new Error("Failed to order lab tests.");
-                }
-                return res.json();
-            })
-            .then(data => {
-                alert("Lab tests ordered successfully via Doctor API!");
-                window.location.href = "/doctor/dashboard";
-            })
-            .catch(err => {
-                alert(err.message);
-            });
-        });
-    }
-});
-</script>

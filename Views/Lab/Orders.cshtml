@@ -77,7 +77,8 @@
                                     <td class="text-right">
                                         @if (order.Status == "ORDERED")
                                         {
-                                            <form class="start-test-form" data-order-id="@order.LabOrderId" style="margin: 0;">
+                                            <form asp-action="StartTest" asp-controller="Lab" method="post" style="margin: 0;">
+                                                <input type="hidden" name="orderId" value="@order.LabOrderId" />
                                                 <button type="submit" class="btn btn-info btn-xs">
                                                     <i data-lucide="play" class="icon-tiny"></i> Start Processing
                                                 </button>
@@ -112,7 +113,6 @@
     </div>
 </div>
 
-<!-- UPLOAD RESULT MODAL DIALOG (CSS Light Modal) -->
 <div class="modal" id="resultModal">
     <div class="modal-overlay" onclick="closeResultModal()"></div>
     <div class="modal-card">
@@ -120,7 +120,7 @@
             <h4>Upload Diagnostic Findings</h4>
             <button class="modal-close" onclick="closeResultModal()">&times;</button>
         </div>
-        <form id="completeTestForm">
+        <form asp-action="CompleteTest" asp-controller="Lab" method="post" id="completeTestForm">
             <div class="modal-body">
                 <input type="hidden" name="orderId" id="modalOrderId" />
                 
@@ -157,81 +157,6 @@
             document.getElementById('resultModal').classList.remove('active');
         }
 
-        document.addEventListener("DOMContentLoaded", function () {
-            const startForms = document.querySelectorAll(".start-test-form");
-            startForms.forEach(form => {
-                form.addEventListener("submit", function (e) {
-                    e.preventDefault();
-                    const orderId = form.getAttribute("data-order-id");
 
-                    const payload = {
-                        status: "IN_PROGRESS",
-                        result: "",
-                        technicianName: "Anand Sharma"
-                    };
-
-                    fetch("/api/lab/orders/" + orderId, {
-                        method: "PUT",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify(payload)
-                    })
-                    .then(res => {
-                        if (!res.ok) {
-                            throw new Error("Failed to start processing test.");
-                        }
-                        return res.json();
-                    })
-                    .then(data => {
-                        alert("Laboratory test started successfully via Lab API!");
-                        window.location.reload();
-                    })
-                    .catch(err => {
-                        alert(err.message);
-                    });
-                });
-            });
-
-            const completeForm = document.getElementById("completeTestForm");
-            if (completeForm) {
-                completeForm.addEventListener("submit", function (e) {
-                    e.preventDefault();
-
-                    const orderIdInput = document.getElementById("modalOrderId");
-                    const resultInput = document.getElementById("modalResultInput");
-
-                    const orderId = orderIdInput ? orderIdInput.value : "0";
-                    const result = resultInput ? resultInput.value : "";
-
-                    const payload = {
-                        status: "COMPLETED",
-                        result: result,
-                        technicianName: "Anand Sharma"
-                    };
-
-                    fetch("/api/lab/orders/" + orderId, {
-                        method: "PUT",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify(payload)
-                    })
-                    .then(res => {
-                        if (!res.ok) {
-                            throw new Error("Failed to complete laboratory test report.");
-                        }
-                        return res.json();
-                    })
-                    .then(data => {
-                        alert("Laboratory diagnostic test report submitted successfully via Lab API!");
-                        window.location.reload();
-                    })
-                    .catch(err => {
-                        alert(err.message);
-                    });
-                });
-            }
-        });
     </script>
 }

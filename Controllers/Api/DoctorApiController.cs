@@ -4,11 +4,13 @@ using CogMediHospitalManagementSystem.Models;
 using System.Linq;
 using System;
 using System.Collections.Generic;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CogMediHospitalManagementSystem.Controllers.Api
 {
     [ApiController]
     [Route("api/doctor")]
+    [Authorize(Roles = "admin,doctor")]
     public class DoctorApiController : ControllerBase
     {
         private readonly ITreatmentPlanService _treatmentPlanService;
@@ -27,8 +29,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             _ehrService = ehrService;
             _orderTestLabService = orderTestLabService;
         }
-
-        // ================== TREATMENT PLANS ==================
 
         [HttpGet("treatments")]
         public IActionResult GetTreatments() => Ok(_treatmentPlanService.GetTreatments());
@@ -81,8 +81,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             return NoContent();
         }
 
-        // ================== EHR RECORDS ==================
-
         [HttpGet("ehr")]
         public IActionResult GetEhrRecords() => Ok(_ehrService.GetEhrRecords());
 
@@ -101,8 +99,6 @@ namespace CogMediHospitalManagementSystem.Controllers.Api
             record.VisitDate = DateTime.Now;
             return Ok(_ehrService.CreateEhr(record));
         }
-
-        // ================== LAB ORDERS ==================
 
         [HttpPost("lab-orders")]
         public IActionResult OrderLabTests([FromBody] ApiOrderLabRequest request)

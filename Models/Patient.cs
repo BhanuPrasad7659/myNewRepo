@@ -22,7 +22,7 @@ namespace CogMediHospitalManagementSystem.Models
 
         [Required]
         [StringLength(20)]
-        public string Gender { get; set; } = string.Empty; // Male, Female, Other
+        public string Gender { get; set; } = string.Empty;
 
         [StringLength(250)]
         public string Address { get; set; } = string.Empty;
@@ -34,13 +34,12 @@ namespace CogMediHospitalManagementSystem.Models
 
         [Required]
         [StringLength(30)]
-        public string Status { get; set; } = "REGISTERED"; // REGISTERED, ADMITTED, DISCHARGED
+        public string Status { get; set; } = "REGISTERED";
 
         [DataType(DataType.DateTime)]
         [Display(Name = "Registration Date")]
         public DateTime CreatedDate { get; set; } = DateTime.Now;
 
-        // Doctor Assignment Tracking using int DoctorId
         public int? AssignedDoctorId { get; set; }
 
         [ForeignKey(nameof(AssignedDoctorId))]
@@ -50,7 +49,6 @@ namespace CogMediHospitalManagementSystem.Models
         [Display(Name = "Assigned Doctor")]
         public string AssignedDoctorName { get; set; } = string.Empty;
 
-        // --> NEW BED ASSIGNMENT PROPERTIES <--
         [StringLength(100)]
         public string Ward { get; set; } = string.Empty;
 
@@ -58,7 +56,6 @@ namespace CogMediHospitalManagementSystem.Models
         [Display(Name = "Bed Number")]
         public string BedNumber { get; set; } = string.Empty;
 
-        // Enum Helper Properties
         [NotMapped]
         public PatientStatus StatusEnum
         {

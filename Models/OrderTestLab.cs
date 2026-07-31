@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -13,7 +13,6 @@ namespace CogMediHospitalManagementSystem.Models
         [Required]
         public int PatientId { get; set; }
 
-        // NEW: Store Patient Name directly in DB
         [StringLength(100)]
         [Display(Name = "Patient Name")]
         public string PatientName { get; set; } = string.Empty;

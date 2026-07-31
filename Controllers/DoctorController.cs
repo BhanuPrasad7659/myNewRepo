@@ -1,76 +1,70 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using CogMediHospitalManagementSystem.Models;
-using CogMediHospitalManagementSystem.Services.Interfaces;
 using CogMediHospitalManagementSystem.ViewModels;
+using CogMediHospitalManagementSystem.DTOs;
 using System.Security.Claims;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
+using System.Threading.Tasks;
 
 namespace CogMediHospitalManagementSystem.Controllers
 {
     [Authorize(Roles = "admin,doctor")]
-    public class DoctorController : Controller
+    public class DoctorController : BaseController
     {
-                private readonly IOrderTestLabService _orderTestLabService;
-        private readonly ITreatmentPlanService _treatmentPlanService;
-        private readonly IUserService _userService;
-        private readonly IEhrService _ehrService;
-        private readonly IPatientService _patientService;
-        private readonly IMedicineStockService _medicineStockService;
-
-        public DoctorController(IOrderTestLabService orderTestLabService, ITreatmentPlanService treatmentPlanService, IUserService userService, IEhrService ehrService, IPatientService patientService, IMedicineStockService medicineStockService)
+        public DoctorController()
         {
-            _orderTestLabService = orderTestLabService;
-            _treatmentPlanService = treatmentPlanService;
-            _userService = userService;
-            _ehrService = ehrService;
-            _patientService = patientService;
-            _medicineStockService = medicineStockService;
         }
 
-        // Updated to extract the 3rd variable: doctorUniqueId
-        private (int doctorId, string doctorName, string doctorUniqueId) GetCurrentDoctorInfo()
+        private async Task<(int doctorId, string doctorName, string doctorUniqueId)> GetCurrentDoctorInfoAsync()
         {
             var doctorUsername = User.Identity?.Name ?? "";
-            var doctorUser = _userService.GetUsers().FirstOrDefault(u => u.Username.Equals(doctorUsername, StringComparison.OrdinalIgnoreCase) && u.Role.Equals("doctor", StringComparison.OrdinalIgnoreCase));
+            var users = await GetAsync<List<UserDto>>("api/admin/users") ?? new List<UserDto>();
 
+            var doctorUser = users.FirstOrDefault(u => u.Username.Equals(doctorUsername, StringComparison.OrdinalIgnoreCase) && u.Role.Equals("doctor", StringComparison.OrdinalIgnoreCase));
             int docId = doctorUser?.Id ?? (int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : 0);
             string docName = doctorUser?.FullName ?? User.FindFirst(ClaimTypes.GivenName)?.Value ?? "Dr. Ramesh";
-
-            // Grabs the newly created DoctorUniqueId, defaults to formatting the integer if missing
-            string uniqueId = doctorUser?.DoctorUniqueId ?? $"D{docId:D3}";
+            string uniqueId = $"D{docId:D3}";
 
             return (docId, docName, uniqueId);
         }
 
         [Route("doctor/dashboard")]
-        public IActionResult Dashboard()
+        public async Task<IActionResult> Dashboard()
         {
-            var (doctorId, doctorName, doctorUniqueId) = GetCurrentDoctorInfo();
+            var (doctorId, doctorName, doctorUniqueId) = await GetCurrentDoctorInfoAsync();
+            var patients = await GetAsync<List<PatientDto>>("api/receptionist/patients") ?? new List<PatientDto>();
+            var treatments = await GetAsync<List<TreatmentPlan>>("api/doctor/treatments") ?? new List<TreatmentPlan>();
 
-            var patients = _patientService.GetPatients()
-                .Where(p => p.Status == "ADMITTED" && (p.AssignedDoctorId == doctorId || (p.AssignedDoctorName != null && p.AssignedDoctorName.Equals(doctorName, StringComparison.OrdinalIgnoreCase))))
-                .ToList();
+            var myPatients = patients.Where(p => p.Status == "ADMITTED" && (p.AssignedDoctorId == doctorId || (p.AssignedDoctorName != null && p.AssignedDoctorName.Equals(doctorName, StringComparison.OrdinalIgnoreCase)))).Select(p => new Patient
+            {
+                PatientId = p.PatientId,
+                Name = p.Name,
+                Age = p.Age,
+                Gender = p.Gender,
+                Address = p.Address,
+                ContactNumber = p.ContactNumber,
+                Status = p.Status,
+                CreatedDate = p.CreatedDate
+            }).ToList();
 
-            var treatments = _treatmentPlanService.GetTreatments()
-                .Where(t => t.DoctorId == doctorId || (t.DoctorName != null && t.DoctorName.Equals(doctorName, StringComparison.OrdinalIgnoreCase)))
-                .ToList();
+            var myTreatments = treatments.Where(t => t.DoctorId == doctorId || (t.DoctorName != null && t.DoctorName.Equals(doctorName, StringComparison.OrdinalIgnoreCase))).ToList();
 
             var viewModel = new DashboardViewModel
             {
-                TotalPatients = patients.Count,
-                ActiveCases = patients.Count,
-                ActiveTreatments = treatments.Count,
-                RecentAdmissions = patients.Take(5).ToList(),
+                TotalPatients = myPatients.Count,
+                ActiveCases = myPatients.Count,
+                ActiveTreatments = myTreatments.Count,
+                RecentAdmissions = myPatients.Take(5).ToList(),
                 RecentActivities = new List<string>
                 {
                     "Logged into Physician & Doctor Portal.",
                     "Reviewing active patient queue assigned by reception desk."
                 },
                 RoleName = "Medical Practitioner Desk",
-                // Display the unique ID alongside the name
                 UserDisplayName = $"{doctorUniqueId} - {doctorName}"
             };
 
@@ -79,26 +73,42 @@ namespace CogMediHospitalManagementSystem.Controllers
 
         [HttpGet]
         [Route("doctor/ehr")]
-        public IActionResult Ehr(int? patientId)
+        public async Task<IActionResult> Ehr(int? patientId)
         {
-            var (doctorId, doctorName, _) = GetCurrentDoctorInfo();
-            var patients = _patientService.GetPatients()
-                .Where(p => p.Status == "ADMITTED" && (p.AssignedDoctorId == doctorId || (p.AssignedDoctorName != null && p.AssignedDoctorName.Equals(doctorName, StringComparison.OrdinalIgnoreCase))))
-                .ToList();
-            ViewBag.PatientsList = patients;
-
-            List<EhrRecord> records;
+            var (doctorId, doctorName, _) = await GetCurrentDoctorInfoAsync();
+            var patients = await GetAsync<List<PatientDto>>("api/receptionist/patients") ?? new List<PatientDto>();
+            List<EhrRecord> records = new List<EhrRecord>();
             Patient? selectedPatient = null;
 
             if (patientId.HasValue && patientId.Value > 0)
             {
-                selectedPatient = _patientService.GetPatient(patientId.Value);
-                records = _ehrService.GetEhrForPatient(patientId.Value);
+                var selResponse = await GetAsync<PatientDto>($"api/receptionist/patients/{patientId.Value}");
+                if (selResponse != null)
+                {
+                    selectedPatient = new Patient
+                    {
+                        PatientId = selResponse.PatientId,
+                        Name = selResponse.Name,
+                        Age = selResponse.Age,
+                        Gender = selResponse.Gender,
+                        Address = selResponse.Address,
+                        ContactNumber = selResponse.ContactNumber,
+                        Status = selResponse.Status
+                    };
+                }
+
+                records = await GetAsync<List<EhrRecord>>($"api/doctor/ehr/patient/{patientId.Value}") ?? new List<EhrRecord>();
             }
             else
             {
-                records = _ehrService.GetEhrRecords();
+                records = await GetAsync<List<EhrRecord>>("api/doctor/ehr") ?? new List<EhrRecord>();
             }
+
+            ViewBag.PatientsList = patients.Where(p => p.Status == "ADMITTED" && (p.AssignedDoctorId == doctorId || (p.AssignedDoctorName != null && p.AssignedDoctorName.Equals(doctorName, StringComparison.OrdinalIgnoreCase)))).Select(p => new Patient
+            {
+                PatientId = p.PatientId,
+                Name = p.Name
+            }).ToList();
 
             ViewBag.SelectedPatient = selectedPatient;
             ViewBag.EhrRecords = records;
@@ -107,7 +117,7 @@ namespace CogMediHospitalManagementSystem.Controllers
 
         [HttpPost]
         [Route("doctor/ehr")]
-        public IActionResult AddEhr(EhrRecord record)
+        public async Task<IActionResult> AddEhr(EhrRecord record)
         {
             if (record.PatientId <= 0 || string.IsNullOrEmpty(record.Diagnosis))
             {
@@ -115,40 +125,48 @@ namespace CogMediHospitalManagementSystem.Controllers
                 return RedirectToAction("Ehr", new { patientId = record.PatientId });
             }
 
-            var (doctorId, doctorName, _) = GetCurrentDoctorInfo();
+            var (doctorId, doctorName, _) = await GetCurrentDoctorInfoAsync();
             record.DoctorId = doctorId;
             record.DoctorName = doctorName;
-            _ehrService.CreateEhr(record);
 
-            TempData["SuccessMessage"] = "EHR saved! Please order the necessary lab tests next.";
+            var response = await SendAsync("api/doctor/ehr", HttpMethod.Post, record);
+            if (response != null && response.IsSuccessStatusCode)
+            {
+                TempData["SuccessMessage"] = "EHR saved! Please order the necessary lab tests next.";
+            }
+            else
+            {
+                var error = response != null ? await response.Content.ReadAsStringAsync() : "";
+                TempData["ErrorMessage"] = !string.IsNullOrEmpty(error) ? error : "Failed to save EHR via API.";
+            }
 
             return RedirectToAction("OrderLabTest", new { patientId = record.PatientId });
         }
 
         [HttpGet]
         [Route("doctor/order-lab-test")]
-        public IActionResult OrderLabTest(int? patientId)
+        public async Task<IActionResult> OrderLabTest(int? patientId)
         {
-            var (doctorId, doctorName, _) = GetCurrentDoctorInfo();
-
-            var patientsWithEhrIds = _ehrService.GetEhrRecords()
-                .Select(e => e.PatientId)
-                .Distinct()
-                .ToList();
-
-            var patients = _patientService.GetPatients()
-                .Where(p => p.Status == "ADMITTED" &&
-                            (p.AssignedDoctorId == doctorId || (p.AssignedDoctorName != null && p.AssignedDoctorName.Equals(doctorName, StringComparison.OrdinalIgnoreCase))) &&
-                            patientsWithEhrIds.Contains(p.PatientId))
-                .ToList();
-
-            ViewBag.PatientsList = patients;
-
+            var (doctorId, doctorName, _) = await GetCurrentDoctorInfoAsync();
+            var ehrRecords = await GetAsync<List<EhrRecord>>("api/doctor/ehr") ?? new List<EhrRecord>();
+            var patients = await GetAsync<List<PatientDto>>("api/receptionist/patients") ?? new List<PatientDto>();
             Patient? selectedPatient = null;
+
             if (patientId.HasValue && patientId.Value > 0)
             {
-                selectedPatient = _patientService.GetPatient(patientId.Value);
+                var selResponse = await GetAsync<PatientDto>($"api/receptionist/patients/{patientId.Value}");
+                if (selResponse != null)
+                {
+                    selectedPatient = new Patient { PatientId = selResponse.PatientId, Name = selResponse.Name };
+                }
             }
+
+            var patientsWithEhrIds = ehrRecords.Select(e => e.PatientId).Distinct().ToList();
+            ViewBag.PatientsList = patients.Where(p => p.Status == "ADMITTED" && (p.AssignedDoctorId == doctorId || (p.AssignedDoctorName != null && p.AssignedDoctorName.Equals(doctorName, StringComparison.OrdinalIgnoreCase))) && patientsWithEhrIds.Contains(p.PatientId)).Select(p => new Patient
+            {
+                PatientId = p.PatientId,
+                Name = p.Name
+            }).ToList();
 
             ViewBag.SelectedPatient = selectedPatient;
             return View(new OrderTestLab { PatientId = patientId ?? 0 });
@@ -156,7 +174,7 @@ namespace CogMediHospitalManagementSystem.Controllers
 
         [HttpPost]
         [Route("doctor/order-lab-test")]
-        public IActionResult OrderLabTest(int patientId, List<string> selectedTests)
+        public async Task<IActionResult> OrderLabTest(int patientId, List<string> selectedTests)
         {
             if (selectedTests == null || !selectedTests.Any())
             {
@@ -164,63 +182,70 @@ namespace CogMediHospitalManagementSystem.Controllers
                 return RedirectToAction("OrderLabTest", new { patientId = patientId });
             }
 
-            var (doctorId, doctorName, _) = GetCurrentDoctorInfo();
-            var patient = _patientService.GetPatient(patientId);
-            var patientName = patient?.Name ?? "Unknown";
-
-            foreach (var testName in selectedTests)
+            var (doctorId, doctorName, _) = await GetCurrentDoctorInfoAsync();
+            var payload = new
             {
-                var order = new OrderTestLab
-                {
-                    PatientId = patientId,
-                    PatientName = patientName,
-                    DoctorId = doctorId,
-                    DoctorName = doctorName,
-                    TestName = testName,
-                    Status = "ORDERED",
-                    OrderDate = DateTime.Now
-                };
-                _orderTestLabService.CreateOrderTestLab(order);
-            }
+                PatientId = patientId,
+                DoctorId = doctorId,
+                DoctorName = doctorName,
+                SelectedTests = selectedTests
+            };
 
-            TempData["SuccessMessage"] = $"Ordered {selectedTests.Count} lab tests successfully! You can start treatment once results are uploaded.";
+            var response = await SendAsync("api/doctor/lab-orders", HttpMethod.Post, payload);
+            if (response != null && response.IsSuccessStatusCode)
+            {
+                TempData["SuccessMessage"] = $"Ordered {selectedTests.Count} lab tests successfully! You can start treatment once results are uploaded.";
+            }
+            else
+            {
+                var error = response != null ? await response.Content.ReadAsStringAsync() : "";
+                TempData["ErrorMessage"] = !string.IsNullOrEmpty(error) ? error : "Failed to order lab tests via API.";
+            }
 
             return RedirectToAction("Dashboard");
         }
 
         [HttpGet]
         [Route("doctor/treatment")]
-        public IActionResult Treatment(int? patientId)
+        public async Task<IActionResult> Treatment(int? patientId)
         {
-            var (doctorId, doctorName, _) = GetCurrentDoctorInfo();
-            var patients = _patientService.GetPatients()
-                .Where(p => p.Status == "ADMITTED" && (p.AssignedDoctorId == doctorId || (p.AssignedDoctorName != null && p.AssignedDoctorName.Equals(doctorName, StringComparison.OrdinalIgnoreCase))))
-                .ToList();
-            ViewBag.PatientsList = patients;
-
-            List<TreatmentPlan> treatments;
-            List<OrderTestLab> labResults;
+            var (doctorId, doctorName, _) = await GetCurrentDoctorInfoAsync();
+            var patients = await GetAsync<List<PatientDto>>("api/receptionist/patients") ?? new List<PatientDto>();
+            var stock = await GetAsync<Dictionary<string, int>>("api/pharmacist/stock") ?? new Dictionary<string, int>();
+            List<TreatmentPlan> treatments = new List<TreatmentPlan>();
+            List<OrderTestLab> labResults = new List<OrderTestLab>();
             Patient? selectedPatient = null;
 
             if (patientId.HasValue && patientId.Value > 0)
             {
-                selectedPatient = _patientService.GetPatient(patientId.Value);
-                treatments = _treatmentPlanService.GetTreatmentsForPatient(patientId.Value);
-                labResults = _orderTestLabService.GetOrderTestLabsForPatient(patientId.Value);
+                var selResponse = await GetAsync<PatientDto>($"api/receptionist/patients/{patientId.Value}");
+                if (selResponse != null)
+                {
+                    selectedPatient = new Patient { PatientId = selResponse.PatientId, Name = selResponse.Name };
+                }
+
+                treatments = await GetAsync<List<TreatmentPlan>>($"api/doctor/treatments/patient/{patientId.Value}") ?? new List<TreatmentPlan>();
+                labResults = await GetAsync<List<OrderTestLab>>($"api/lab/orders/patient/{patientId.Value}") ?? new List<OrderTestLab>();
             }
             else
             {
-                treatments = _treatmentPlanService.GetTreatments();
-                labResults = _orderTestLabService.GetOrderTestLabs();
+                treatments = await GetAsync<List<TreatmentPlan>>("api/doctor/treatments") ?? new List<TreatmentPlan>();
+                labResults = await GetAsync<List<OrderTestLab>>("api/lab/orders") ?? new List<OrderTestLab>();
             }
+
+            ViewBag.PatientsList = patients.Where(p => p.Status == "ADMITTED" && (p.AssignedDoctorId == doctorId || (p.AssignedDoctorName != null && p.AssignedDoctorName.Equals(doctorName, StringComparison.OrdinalIgnoreCase)))).Select(p => new Patient
+            {
+                PatientId = p.PatientId,
+                Name = p.Name
+            }).ToList();
 
             ViewBag.SelectedPatient = selectedPatient;
             ViewBag.TreatmentHistory = treatments;
             ViewBag.PatientLabResults = labResults;
 
-            // Specialty-specific medicines mapping
+            var users = await GetAsync<List<UserDto>>("api/admin/users") ?? new List<UserDto>();
             var doctorUsername = User.Identity?.Name ?? "";
-            var doctorUser = _userService.GetUsers().FirstOrDefault(u => u.Username.Equals(doctorUsername, StringComparison.OrdinalIgnoreCase));
+            var doctorUser = users.FirstOrDefault(u => u.Username.Equals(doctorUsername, StringComparison.OrdinalIgnoreCase));
             var specialty = doctorUser?.Specialty ?? "Physician";
 
             var specialtyMeds = new List<string>();
@@ -245,16 +270,13 @@ namespace CogMediHospitalManagementSystem.Controllers
                 specialtyMeds = new List<string> { "Amoxicillin 500mg", "Paracetamol 650mg", "Azithromycin 500mg", "Pantoprazole 40mg", "Cetirizine 10mg", "Ranitidine 150mg", "Omeprazole 20mg", "Dolo 650mg", "Cough Syrup Adults", "B-Complex with Zinc" };
             }
 
-            var dbStock = _medicineStockService.MedicineStock;
-            var availableMeds = specialtyMeds.Where(m => dbStock.ContainsKey(m)).ToList();
-            ViewBag.AvailableMedicines = availableMeds;
-
+            ViewBag.AvailableMedicines = specialtyMeds.Where(m => stock.ContainsKey(m)).ToList();
             return View(new TreatmentPlan { PatientId = patientId ?? 0 });
         }
 
         [HttpPost]
         [Route("doctor/treatment")]
-        public IActionResult AddTreatment(TreatmentPlan plan, List<string> selectedMedicines)
+        public async Task<IActionResult> AddTreatment(TreatmentPlan plan, List<string> selectedMedicines)
         {
             if (plan.PatientId <= 0 || string.IsNullOrEmpty(plan.TreatmentDescription))
             {
@@ -262,66 +284,89 @@ namespace CogMediHospitalManagementSystem.Controllers
                 return RedirectToAction("Treatment", new { patientId = plan.PatientId });
             }
 
-            var (doctorId, doctorName, _) = GetCurrentDoctorInfo();
+            var (doctorId, doctorName, _) = await GetCurrentDoctorInfoAsync();
             plan.DoctorId = doctorId;
             plan.DoctorName = doctorName;
             plan.Medication = selectedMedicines != null && selectedMedicines.Any()
                 ? string.Join(", ", selectedMedicines)
                 : "";
 
-            try
+            var response = await SendAsync("api/doctor/treatments", HttpMethod.Post, plan);
+            if (response != null && response.IsSuccessStatusCode)
             {
-                _treatmentPlanService.CreateTreatmentPlan(plan);
+                TempData["SuccessMessage"] = "Treatment plan prescribed successfully!";
             }
-            catch (InvalidOperationException ex)
+            else
             {
-                TempData["ErrorMessage"] = ex.Message;
-                return RedirectToAction("Treatment", new { patientId = plan.PatientId });
+                var error = response != null ? await response.Content.ReadAsStringAsync() : "";
+                TempData["ErrorMessage"] = !string.IsNullOrEmpty(error) ? error : "Failed to prescribe treatment plan via API.";
             }
 
-            TempData["SuccessMessage"] = "Treatment plan prescribed successfully!";
             return RedirectToAction("Treatment", new { patientId = plan.PatientId });
         }
 
         [HttpGet]
         [Route("doctor/patient-history")]
-        public IActionResult PatientHistory(int? patientId)
+        public async Task<IActionResult> PatientHistory(int? patientId)
         {
-            var (doctorId, doctorName, _) = GetCurrentDoctorInfo();
-            var patients = _patientService.GetPatients()
-                .Where(p => p.Status == "ADMITTED" && (p.AssignedDoctorId == doctorId || (p.AssignedDoctorName != null && p.AssignedDoctorName.Equals(doctorName, StringComparison.OrdinalIgnoreCase))))
-                .ToList();
-            ViewBag.PatientsList = patients;
-
+            var (doctorId, doctorName, _) = await GetCurrentDoctorInfoAsync();
+            var patients = await GetAsync<List<PatientDto>>("api/receptionist/patients") ?? new List<PatientDto>();
             Patient? selectedPatient = null;
-            List<TreatmentPlan> treatments;
-            List<OrderTestLab> labOrders;
+            List<TreatmentPlan> treatments = new List<TreatmentPlan>();
+            List<OrderTestLab> labOrders = new List<OrderTestLab>();
 
             if (patientId.HasValue && patientId.Value > 0)
             {
-                selectedPatient = _patientService.GetPatient(patientId.Value);
-                treatments = _treatmentPlanService.GetTreatmentsForPatient(patientId.Value);
-                labOrders = _orderTestLabService.GetOrderTestLabsForPatient(patientId.Value);
+                var selResponse = await GetAsync<PatientDto>($"api/receptionist/patients/{patientId.Value}");
+                if (selResponse != null)
+                {
+                    selectedPatient = new Patient { PatientId = selResponse.PatientId, Name = selResponse.Name };
+                }
+
+                treatments = await GetAsync<List<TreatmentPlan>>($"api/doctor/treatments/patient/{patientId.Value}") ?? new List<TreatmentPlan>();
+                labOrders = await GetAsync<List<OrderTestLab>>($"api/lab/orders/patient/{patientId.Value}") ?? new List<OrderTestLab>();
             }
             else
             {
-                treatments = _treatmentPlanService.GetTreatments();
-                labOrders = _orderTestLabService.GetOrderTestLabs();
+                treatments = await GetAsync<List<TreatmentPlan>>("api/doctor/treatments") ?? new List<TreatmentPlan>();
+                labOrders = await GetAsync<List<OrderTestLab>>("api/lab/orders") ?? new List<OrderTestLab>();
             }
+
+            ViewBag.PatientsList = patients.Where(p => p.Status == "ADMITTED" && (p.AssignedDoctorId == doctorId || (p.AssignedDoctorName != null && p.AssignedDoctorName.Equals(doctorName, StringComparison.OrdinalIgnoreCase)))).Select(p => new Patient
+            {
+                PatientId = p.PatientId,
+                Name = p.Name
+            }).ToList();
 
             ViewBag.Patient = selectedPatient;
             ViewBag.Treatments = treatments;
             ViewBag.LabOrders = labOrders;
-
             return View();
         }
 
         [HttpGet]
         [Route("doctor/profile")]
-        public IActionResult Profile()
+        public async Task<IActionResult> Profile()
         {
-            var (doctorId, _, _) = GetCurrentDoctorInfo();
-            var doctor = _userService.GetUserById(doctorId);
+            var (doctorId, _, _) = await GetCurrentDoctorInfoAsync();
+            var response = await GetAsync<UserDto>($"api/admin/users/{doctorId}");
+            User? doctor = null;
+
+            if (response != null)
+            {
+                doctor = new User
+                {
+                    Id = response.Id,
+                    Username = response.Username,
+                    Role = response.Role,
+                    FullName = response.FullName,
+                    Specialty = response.Specialty,
+                    Biography = response.Biography,
+                    ContactNumber = response.ContactNumber,
+                    Email = response.Email
+                };
+            }
+
             if (doctor == null)
             {
                 return RedirectToAction("Dashboard");
@@ -331,20 +376,53 @@ namespace CogMediHospitalManagementSystem.Controllers
 
         [HttpPost]
         [Route("doctor/profile/update")]
-        public IActionResult UpdateProfile(string specialty, string biography, string contactNumber, string email)
+        public async Task<IActionResult> UpdateProfile(string specialty, string biography, string contactNumber, string email)
         {
-            var (doctorId, _, _) = GetCurrentDoctorInfo();
-            _userService.UpdateDoctorProfile(doctorId, specialty, biography, contactNumber, email);
-            TempData["SuccessMessage"] = "Professional doctor profile updated successfully!";
+            var (doctorId, _, _) = await GetCurrentDoctorInfoAsync();
+            var payload = new UserUpdateDto
+            {
+                Specialty = specialty ?? "",
+                Biography = biography ?? "",
+                ContactNumber = contactNumber ?? "",
+                Email = email ?? ""
+            };
+
+            var response = await SendAsync($"api/admin/users/{doctorId}", HttpMethod.Put, payload);
+            if (response != null && response.IsSuccessStatusCode)
+            {
+                TempData["SuccessMessage"] = "Professional doctor profile updated successfully!";
+            }
+            else
+            {
+                TempData["ErrorMessage"] = "Failed to update doctor profile via API.";
+            }
+
             return RedirectToAction("Profile");
         }
 
         [HttpGet]
         [AllowAnonymous]
         [Route("doctor/view-profile")]
-        public IActionResult ViewProfile(int doctorId)
+        public async Task<IActionResult> ViewProfile(int doctorId)
         {
-            var doctor = _userService.GetDoctorById(doctorId);
+            var response = await GetAsync<UserDto>($"api/admin/users/{doctorId}");
+            User? doctor = null;
+
+            if (response != null && response.Role.Equals("doctor", StringComparison.OrdinalIgnoreCase))
+            {
+                doctor = new User
+                {
+                    Id = response.Id,
+                    Username = response.Username,
+                    Role = response.Role,
+                    FullName = response.FullName,
+                    Specialty = response.Specialty,
+                    Biography = response.Biography,
+                    ContactNumber = response.ContactNumber,
+                    Email = response.Email
+                };
+            }
+
             if (doctor == null)
             {
                 return Content("Doctor profile not found.");
